@@ -5,7 +5,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="32,26,32,28">
             <TextBlock Style="{StaticResource Text.H1}" Text="Préparation" />
-            <TextBlock Style="{StaticResource Text.Secondary}" FontSize="14" Margin="0,4,0,20"
+            <TextBlock Style="{StaticResource Text.Muted}" FontSize="14" Margin="0,4,0,20"
                        Text="Logiciels, mises à jour et Office pour un poste neuf ou réinstallé. Internet est nécessaire." />
 
             <Grid Margin="0,0,0,14">
@@ -24,11 +24,11 @@
                         </DockPanel>
                         <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
                             <Button Style="{StaticResource Btn.Primary}" Content="Installer la sélection" HorizontalAlignment="Left" Command="{Binding InstallSelectedCommand}" />
-                            <TextBlock Text="{Binding InstallCard.LastResult}" Style="{StaticResource Text.Secondary}" Margin="0,10,0,0"
+                            <TextBlock Text="{Binding InstallCard.LastResult}" Style="{StaticResource Text.Muted}" Margin="0,10,0,0"
                                        Visibility="{Binding InstallCard.HasLastResult, Converter={StaticResource Visible}}" />
                         </StackPanel>
                         <StackPanel>
-                            <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,0,0,12"
+                            <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,12"
                                        Text="Installation silencieuse avec winget. Le catalogue se modifie dans Paramètres." />
                             <ItemsControl ItemsSource="{Binding Software}" Focusable="False">
                                 <ItemsControl.ItemTemplate>

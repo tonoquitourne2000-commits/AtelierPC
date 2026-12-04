@@ -5,7 +5,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="32,26,32,28" MaxWidth="980" HorizontalAlignment="Left">
             <TextBlock Style="{StaticResource Text.H1}" Text="Paramètres" />
-            <TextBlock Style="{StaticResource Text.Secondary}" FontSize="14" Margin="0,4,0,20"
+            <TextBlock Style="{StaticResource Text.Muted}" FontSize="14" Margin="0,4,0,20"
                        Text="Ces réglages sont enregistrés sur la clé et partagés par tous les techniciens qui l'utilisent." />
 
             <!-- Apparence et simulation -->
@@ -25,7 +25,7 @@
             <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                 <StackPanel>
                     <TextBlock Text="Techniciens" Style="{StaticResource Text.H3}" />
-                    <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,4,0,10"
+                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,4,0,10"
                                Text="Pour changer de technicien, utilisez « Changer » en bas de la barre latérale." />
                     <ItemsControl ItemsSource="{Binding Technicians}" Focusable="False">
                         <ItemsControl.ItemTemplate>
@@ -45,7 +45,7 @@
             <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                 <StackPanel>
                     <TextBlock Text="Catalogue de logiciels" Style="{StaticResource Text.H3}" />
-                    <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,4,0,12"
+                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,4,0,12"
                                Text="Identifiant winget : visible avec « winget search nom » ou sur winget.run. « Par défaut » : coché à l'ouverture et inclus dans la préparation standard." />
                     <Grid Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
@@ -118,15 +118,15 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Text="{Binding OdtStatus}" Style="{StaticResource Text.Secondary}" Margin="0,0,0,14" />
+                    <TextBlock Text="{Binding OdtStatus}" Style="{StaticResource Text.Muted}" Margin="0,0,0,14" />
                     <TextBlock Text="EMPLACEMENTS" Style="{StaticResource Text.Caption}" Margin="0,0,0,6" />
                     <TextBlock Text="{Binding KeyFolder, StringFormat='Clé AtelierPC : {0}'}" Style="{StaticResource Text.Body}" FontSize="13" />
                     <TextBlock Text="{Binding DataFolder, StringFormat='Journaux, rapports et états : {0}'}" Style="{StaticResource Text.Body}" FontSize="13" Margin="0,4,0,14" />
                     <WrapPanel>
                         <Button Style="{StaticResource Btn.Secondary}" Content="Ouvrir le dossier config" Command="{Binding OpenConfigCommand}" Margin="0,0,14,0" />
-                        <TextBlock Text="{Binding Version}" Style="{StaticResource Text.Secondary}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding Version}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" />
                     </WrapPanel>
-                    <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,10,0,0"
+                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,10,0,0"
                                Text="Les éditions Office se modifient dans config\settings.json (identifiant produit et canal ODT)." />
                 </StackPanel>
             </Border>

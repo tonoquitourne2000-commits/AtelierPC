@@ -13,7 +13,7 @@
                 </Button>
                 <StackPanel>
                     <TextBlock Style="{StaticResource Text.H1}" Text="Récupération de données" />
-                    <TextBlock Style="{StaticResource Text.Secondary}" FontSize="14" Margin="0,4,0,0"
+                    <TextBlock Style="{StaticResource Text.Muted}" FontSize="14" Margin="0,4,0,0"
                                Text="Protège les disques du client avant toute manipulation. Ces réglages ne remplacent pas un bloqueur d'écriture matériel." />
                 </StackPanel>
             </DockPanel>
@@ -29,7 +29,7 @@
                 <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Top">
                     <StackPanel>
                         <TextBlock Text="Mode labo" Style="{StaticResource Text.H3}" />
-                        <TextBlock Text="{Binding SnapshotInfo}" Style="{StaticResource Text.Secondary}" Margin="0,4,0,14" />
+                        <TextBlock Text="{Binding SnapshotInfo}" Style="{StaticResource Text.Muted}" Margin="0,4,0,14" />
 
                         <!-- Tableau avant / maintenant -->
                         <Grid Margin="0,0,0,4">
@@ -72,7 +72,7 @@
                             <Button Style="{StaticResource Btn.Lab}" Content="Revenir à l'état d'origine" Command="{Binding LabOffCard.RunCommand}" Margin="0,0,10,8" />
                         </WrapPanel>
                         <TextBlock Text="Le mode labo désactive le montage automatique, laisse les nouveaux disques hors ligne (SAN OfflineAll) et désactive le TRIM, la veille et l'arrêt des disques sur secteur. L'état d'origine est sauvegardé sur la clé avant toute modification."
-                                   Style="{StaticResource Text.Secondary}" Margin="0,4,0,0" />
+                                   Style="{StaticResource Text.Muted}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
 
@@ -93,9 +93,9 @@
             <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                 <StackPanel>
                     <TextBlock Text="Disques détectés" Style="{StaticResource Text.H3}" />
-                    <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,4,0,8"
+                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,4,0,8"
                                Text="Branchez le disque du client après avoir activé le mode labo, puis Actualiser. Le disque de Windows est protégé." />
-                    <TextBlock Text="Lecture des disques…" Style="{StaticResource Text.Secondary}" Visibility="{Binding IsLoading, Converter={StaticResource Visible}}" />
+                    <TextBlock Text="Lecture des disques…" Style="{StaticResource Text.Muted}" Visibility="{Binding IsLoading, Converter={StaticResource Visible}}" />
                     <ItemsControl ItemsSource="{Binding Disks}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -117,7 +117,7 @@
                                                     <TextBlock x:Name="ChipText" Text="{Binding Status}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Text.Secondary}" />
                                                 </Border>
                                             </StackPanel>
-                                            <TextBlock Text="{Binding Details}" Style="{StaticResource Text.Secondary}" Margin="0,4,0,0" />
+                                            <TextBlock Text="{Binding Details}" Style="{StaticResource Text.Muted}" Margin="0,4,0,0" />
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>

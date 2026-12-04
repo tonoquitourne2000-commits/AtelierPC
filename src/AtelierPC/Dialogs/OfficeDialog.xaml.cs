@@ -38,7 +38,7 @@ public partial class OfficeDialog : Window
         }
         if (_choices.Count == 0)
         {
-            ProductList.Items.Add(new TextBlock { Text = "Aucune édition configurée dans config\\settings.json.", Style = (Style)FindResource("Text.Secondary") });
+            ProductList.Items.Add(new TextBlock { Text = "Aucune édition configurée dans config\\settings.json.", Style = (Style)FindResource("Text.Muted") });
             LaunchButton.IsEnabled = false;
         }
         UpdateOdtWarning();

@@ -30,7 +30,7 @@ public partial class SecretsDialog : Window
         info.Children.Add(new TextBlock
         {
             Text = $"Lecteur {k.MountPoint}   ·   identifiant {k.KeyProtectorId}",
-            Style = (Style)FindResource("Text.Secondary"),
+            Style = (Style)FindResource("Text.Muted"),
         });
         info.Children.Add(new TextBlock
         {

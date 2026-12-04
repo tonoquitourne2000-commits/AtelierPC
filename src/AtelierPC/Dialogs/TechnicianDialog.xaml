@@ -7,7 +7,7 @@
     <StackPanel Margin="26,24,26,22">
         <Image Source="/Assets/logo.png" Width="72" Height="72" HorizontalAlignment="Left" Margin="0,0,0,14" />
         <TextBlock Style="{StaticResource Text.H2}" Text="Qui intervient sur ce poste ?" />
-        <TextBlock Style="{StaticResource Text.Secondary}" Margin="0,6,0,16"
+        <TextBlock Style="{StaticResource Text.Muted}" Margin="0,6,0,16"
                    Text="Votre nom apparaît dans chaque ligne du journal d'intervention." />
 
         <ItemsControl x:Name="ExistingList" Margin="0,0,0,8" />

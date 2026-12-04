@@ -4,7 +4,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="32,26,32,28">
             <TextBlock Style="{StaticResource Text.H1}" Text="{Binding Title}" />
-            <TextBlock Style="{StaticResource Text.Secondary}" FontSize="14" Text="{Binding Subtitle}" Margin="0,4,0,20" />
+            <TextBlock Style="{StaticResource Text.Muted}" FontSize="14" Text="{Binding Subtitle}" Margin="0,4,0,20" />
 
             <ContentControl Content="{Binding Warning}" ContentTemplate="{StaticResource WarningLine}" Focusable="False" Margin="0,0,0,10"
                             Visibility="{Binding HasWarning, Converter={StaticResource Visible}}" />

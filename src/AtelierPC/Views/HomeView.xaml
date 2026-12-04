@@ -15,7 +15,7 @@
                 </Button>
                 <StackPanel>
                     <TextBlock Style="{StaticResource Text.H1}" Text="Accueil" />
-                    <TextBlock Style="{StaticResource Text.Secondary}" FontSize="14" Text="{Binding Subtitle}" Margin="0,4,0,0" />
+                    <TextBlock Style="{StaticResource Text.Muted}" FontSize="14" Text="{Binding Subtitle}" Margin="0,4,0,0" />
                 </StackPanel>
             </DockPanel>
 
@@ -24,7 +24,7 @@
                           Visibility="{Binding HasWarnings, Converter={StaticResource Visible}}" />
 
             <!-- Fiche du poste -->
-            <TextBlock Text="Lecture de la fiche du poste…" Style="{StaticResource Text.Secondary}" Margin="0,0,0,12"
+            <TextBlock Text="Lecture de la fiche du poste…" Style="{StaticResource Text.Muted}" Margin="0,0,0,12"
                        Visibility="{Binding IsLoading, Converter={StaticResource Visible}}" />
             <ProgressBar IsIndeterminate="True" Height="4" Margin="0,0,0,18" Visibility="{Binding IsLoading, Converter={StaticResource Visible}}" />
             <ItemsControl ItemsSource="{Binding Cards}" Margin="0,0,-14,0">
@@ -77,7 +77,7 @@
                 <Border Grid.Column="2" Style="{StaticResource Card}" Padding="20,18">
                     <StackPanel>
                         <TextBlock Text="Dernières actions sur ce poste" Style="{StaticResource Text.H3}" Margin="0,0,0,8" />
-                        <TextBlock Text="Aucune action enregistrée pour ce poste sur cette clé." Style="{StaticResource Text.Secondary}" Margin="0,6,0,0"
+                        <TextBlock Text="Aucune action enregistrée pour ce poste sur cette clé." Style="{StaticResource Text.Muted}" Margin="0,6,0,0"
                                    Visibility="{Binding HasRecent, Converter={StaticResource Visible}, ConverterParameter=inverse}" />
                         <ItemsControl ItemsSource="{Binding Recent}">
                             <ItemsControl.ItemTemplate>

@@ -3,7 +3,7 @@
 ## 1. Tests automatiques de la logique — effectués
 
 Commande : `dotnet run --project tests/AtelierPC.Core.Tests -c Release`
-Résultat du 04/12/2026 : **97 réussis, 0 échec** sous Linux, et **97 réussis, 0 échec sous Windows** (GitHub Actions). Ils sont relancés à chaque compilation.
+Résultat du 04/12/2026 : **100 réussis, 0 échec** sous Linux et sous Windows (GitHub Actions). Ils sont relancés à chaque compilation.
 
 | Domaine | Tests | Ce qui est vérifié |
 |---|---:|---|
@@ -20,6 +20,7 @@ Résultat du 04/12/2026 : **97 réussis, 0 échec** sous Linux, et **97 réussis
 | Récupération | 6 | Mode labo : état d'origine sauvegardé, **non écrasé par une deuxième activation**, restauré exactement puis supprimé ; contenu des scripts diskpart ; restauration partielle → état conservé ; sans sauvegarde → valeurs par défaut en avertissement ; **disque système refusé** ; disque disparu ; SAN OfflineInternal |
 | Personnalisation | 4 | Clé CLSID personnalisée conservée ; détection de clé vide ; TIFF jamais retiré ; lecture des états |
 | Simulation | 2 | Diagnostic en simulation non marqué « simulé » (il a réellement eu lieu) ; mode labo en simulation : aucune commande, aucun état sauvegardé |
+| Ressources de l'interface | 3 | Aucune clé de ressource en double entre dictionnaires, thèmes sombre et clair complets, aucune couleur qui pointe vers un style (cause du plantage du 04/12) |
 | Diagnostic | 3 | Clés BitLocker renvoyées mais **jamais journalisées** ; rapport exécuté même en simulation ; rapport énergie avec anomalies = avertissement |
 
 ## 2. Vérifications statiques — effectuées

@@ -15,7 +15,7 @@
             </StackPanel>
             <StackPanel>
                 <TextBlock Style="{StaticResource Text.H1}" Text="Journaux" />
-                <TextBlock Style="{StaticResource Text.Secondary}" FontSize="14" Margin="0,4,0,0" Text="{Binding Location, StringFormat='Un fichier par jour et par poste, sur la clé : {0}'}" />
+                <TextBlock Style="{StaticResource Text.Muted}" FontSize="14" Margin="0,4,0,0" Text="{Binding Location, StringFormat='Un fichier par jour et par poste, sur la clé : {0}'}" />
             </StackPanel>
         </DockPanel>
 
