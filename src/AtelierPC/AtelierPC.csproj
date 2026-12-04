@@ -21,7 +21,6 @@
     <Product>AtelierPC</Product>
     <Description>AtelierPC - outil du technicien FH Informatique 54</Description>
     <Copyright>FH Informatique 54</Copyright>
-    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
 
     <!-- Exécutable unique et autonome pour la clé USB -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
