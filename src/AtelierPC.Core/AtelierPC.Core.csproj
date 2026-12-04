@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Cœur de l'application : toute la logique métier, sans dépendance à WPF
+    ni à un paquet NuGet. Compilable et testable sur n'importe quelle plateforme ;
+    les commandes Windows sont lancées comme processus externes.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>AtelierPC.Core</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Scripts\*.ps1" LogicalName="AtelierPC.Scripts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

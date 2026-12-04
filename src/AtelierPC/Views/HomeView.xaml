@@ -1,0 +1,107 @@
+<UserControl x:Class="AtelierPC.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AtelierPC.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel x:Name="Page" Margin="32,26,32,28">
+            <!-- En-tête -->
+            <DockPanel Margin="0,0,0,18">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Command="{Binding RefreshCommand}" MinHeight="36" Padding="12,0"
+                        VerticalAlignment="Bottom" ToolTip="Relire les informations du poste">
+                    <StackPanel Orientation="Horizontal">
+                        <c:IconView Data="{StaticResource Icon.Refresh}" Width="16" Height="16" Margin="0,0,8,0" />
+                        <TextBlock Text="Actualiser" />
+                    </StackPanel>
+                </Button>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.H1}" Text="Accueil" />
+                    <TextBlock Style="{StaticResource Text.Secondary}" FontSize="14" Text="{Binding Subtitle}" Margin="0,4,0,0" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Avertissements -->
+            <ItemsControl ItemsSource="{Binding Warnings}" ItemTemplate="{StaticResource WarningLine}" Margin="0,0,0,8"
+                          Visibility="{Binding HasWarnings, Converter={StaticResource Visible}}" />
+
+            <!-- Fiche du poste -->
+            <TextBlock Text="Lecture de la fiche du poste…" Style="{StaticResource Text.Secondary}" Margin="0,0,0,12"
+                       Visibility="{Binding IsLoading, Converter={StaticResource Visible}}" />
+            <ProgressBar IsIndeterminate="True" Height="4" Margin="0,0,0,18" Visibility="{Binding IsLoading, Converter={StaticResource Visible}}" />
+            <ItemsControl ItemsSource="{Binding Cards}" Margin="0,0,-14,0">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <UniformGrid Columns="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Columns}, ConverterParameter=270}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource Text.Caption}" Margin="0,0,0,8" />
+                                <TextBlock Text="{Binding Value}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource Text.Primary}" />
+                                <TextBlock x:Name="Detail" Text="{Binding Detail}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource Text.Secondary}" />
+                            </StackPanel>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Kind}" Value="ok"><Setter TargetName="Detail" Property="Foreground" Value="{DynamicResource Status.Ok}" /></DataTrigger>
+                            <DataTrigger Binding="{Binding Kind}" Value="warn"><Setter TargetName="Detail" Property="Foreground" Value="{DynamicResource Status.Warn}" /></DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Préparation standard + dernières actions -->
+            <Grid Margin="0,4,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" CornerRadius="14" BorderThickness="1" Padding="24,22"
+                        Background="{DynamicResource Highlight.Bg}" BorderBrush="{DynamicResource Highlight.Border}" DataContext="{Binding StandardCard}">
+                    <StackPanel>
+                        <TextBlock Text="Préparation standard" Style="{StaticResource Text.H2}" FontSize="20" />
+                        <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Highlight.Text}" TextWrapping="Wrap" LineHeight="21" Margin="0,8,0,14" />
+                        <TextBlock Text="{Binding DataContext.StandardSoftware, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                   Foreground="{DynamicResource Highlight.Text}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,16" />
+                        <WrapPanel>
+                            <Button Style="{StaticResource Btn.Primary}" Content="{Binding RunLabel}" Command="{Binding RunCommand}" MinHeight="44" Padding="22,0" Margin="0,0,14,0" />
+                            <TextBlock Text="{Binding Duration}" Foreground="{DynamicResource Highlight.Text}" VerticalAlignment="Center" FontSize="13" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding LastResult}" Foreground="{DynamicResource Highlight.Text}" FontSize="13" TextWrapping="Wrap" Margin="0,12,0,0"
+                                   Visibility="{Binding HasLastResult, Converter={StaticResource Visible}}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource Card}" Padding="20,18">
+                    <StackPanel>
+                        <TextBlock Text="Dernières actions sur ce poste" Style="{StaticResource Text.H3}" Margin="0,0,0,8" />
+                        <TextBlock Text="Aucune action enregistrée pour ce poste sur cette clé." Style="{StaticResource Text.Secondary}" Margin="0,6,0,0"
+                                   Visibility="{Binding HasRecent, Converter={StaticResource Visible}, ConverterParameter=inverse}" />
+                        <ItemsControl ItemsSource="{Binding Recent}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border BorderBrush="{DynamicResource Border.Card}" BorderThickness="0,1,0,0" Padding="0,10,0,4">
+                                        <DockPanel>
+                                            <Ellipse x:Name="Dot" Width="8" Height="8" Fill="{DynamicResource Text.Secondary}" DockPanel.Dock="Left" Margin="0,6,10,0" VerticalAlignment="Top" />
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource Text.Primary}" />
+                                                <TextBlock Text="{Binding Meta}" FontSize="12" Foreground="{DynamicResource Text.Secondary}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Kind}" Value="ok"><Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Status.Ok}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding Kind}" Value="warn"><Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Status.Warn}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding Kind}" Value="error"><Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Status.Error}" /></DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

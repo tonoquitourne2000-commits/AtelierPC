@@ -1,0 +1,523 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Net.NetworkInformation;
+using System.Security.Principal;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Threading;
+using AtelierPC.Core.Actions;
+using AtelierPC.Core.Config;
+using AtelierPC.Core.Execution;
+using AtelierPC.Core.Info;
+using AtelierPC.Core.Logging;
+using AtelierPC.Core.Model;
+using AtelierPC.Dialogs;
+using AtelierPC.Services;
+
+namespace AtelierPC.ViewModels;
+
+/// <summary>Ligne du journal en direct.</summary>
+public sealed record LiveLogLine(string Time, string Text, string Kind);
+
+/// <summary>Modèle de la fenêtre principale : navigation, exécution des actions, bandeaux.</summary>
+public sealed class MainViewModel : ObservableObject
+{
+    public const int MaxLiveLines = 2000;
+
+    private readonly Dictionary<string, ActionCardViewModel> _cards = new();
+    private readonly DispatcherTimer _elapsedTimer;
+    private readonly Stopwatch _stopwatch = new();
+    private CancellationTokenSource? _cts;
+
+    public AppServices Services { get; }
+    public ObservableCollection<LiveLogLine> LiveLog { get; } = new();
+
+    public HomeViewModel Home { get; }
+    public PreparationViewModel Preparation { get; }
+    public ActionsPageViewModel Maintenance { get; }
+    public ActionsPageViewModel Diagnostic { get; }
+    public RecoveryViewModel Recovery { get; }
+    public ActionsPageViewModel Personalization { get; }
+    public LogsViewModel Logs { get; }
+    public SettingsViewModel Settings { get; }
+
+    public MainViewModel(AppServices services)
+    {
+        Services = services;
+        IsAdmin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
+
+        _elapsedTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _elapsedTimer.Tick += (_, _) => TaskElapsed = FormatElapsed(_stopwatch.Elapsed);
+
+        Services.Logger.EntryWritten += e => Application.Current?.Dispatcher.InvokeAsync(() => AddLiveLine(e));
+
+        Home = new HomeViewModel(this);
+        Preparation = new PreparationViewModel(this);
+        Maintenance = new ActionsPageViewModel(this, AppPage.Maintenance, "Maintenance",
+            "Réparer, nettoyer et remettre en état les services de Windows.");
+        Diagnostic = new ActionsPageViewModel(this, AppPage.Diagnostic, "Diagnostic",
+            "Uniquement de la lecture : aucune réparation, aucun CHKDSK. Les rapports sont enregistrés sur la clé.");
+        Recovery = new RecoveryViewModel(this);
+        Personalization = new ActionsPageViewModel(this, AppPage.Personnalisation, "Personnalisation",
+            "Réglages de confort, tous réversibles. L'état actuel est affiché sur chaque carte.");
+        Logs = new LogsViewModel(this);
+        Settings = new SettingsViewModel(this);
+
+        _currentPage = Home;
+
+        CancelCommand = new RelayCommand(() => { _cts?.Cancel(); CanCancel = false; TaskStep = "Arrêt demandé : fin de l'étape en cours…"; }, () => IsBusy && CanCancel);
+        CloseResultCommand = new RelayCommand(() => ResultVisible = false);
+        OpenResultPathCommand = new RelayCommand(() => OpenInExplorer(ResultPath), () => !string.IsNullOrEmpty(ResultPath));
+        ToggleLogPanelCommand = new RelayCommand(() => ShowLogPanel = !ShowLogPanel);
+        ClearLiveLogCommand = new RelayCommand(() => LiveLog.Clear());
+        OpenLogFolderCommand = new RelayCommand(() => OpenInExplorer(Services.Paths.LogsDir));
+        GoToRecoveryCommand = new RelayCommand(() => CurrentPageKey = "recuperation");
+        RestoreLabCommand = new AsyncCommand(() => RunActionAsync(Card(ActionIds.LabModeOff), false, null), () => !IsBusy);
+        ChangeTechnicianCommand = new RelayCommand(ChangeTechnician, () => !IsBusy);
+    }
+
+    // --- Navigation ------------------------------------------------------------
+
+    private string _currentPageKey = "accueil";
+    private object _currentPage;
+
+    public string CurrentPageKey
+    {
+        get => _currentPageKey;
+        set
+        {
+            if (!Set(ref _currentPageKey, value)) return;
+            CurrentPage = value switch
+            {
+                "preparation" => Preparation,
+                "maintenance" => Maintenance,
+                "diagnostic" => Diagnostic,
+                "recuperation" => Recovery,
+                "personnalisation" => Personalization,
+                "journaux" => Logs,
+                "parametres" => Settings,
+                _ => Home,
+            };
+            _ = OnPageShownAsync();
+        }
+    }
+
+    public object CurrentPage
+    {
+        get => _currentPage;
+        private set => Set(ref _currentPage, value);
+    }
+
+    private async Task OnPageShownAsync()
+    {
+        try
+        {
+            switch (CurrentPage)
+            {
+                case ActionsPageViewModel p: await p.RefreshStatesAsync(); break;
+                case PreparationViewModel p: p.RefreshTools(); break;
+                case RecoveryViewModel r: await r.RefreshAsync(); break;
+                case LogsViewModel l: l.Refresh(); break;
+                case HomeViewModel h: h.RefreshRecent(); break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Services.Logger.Write(LogLevel.Warn, "AtelierPC", $"Actualisation de la page impossible : {ex.Message}");
+        }
+    }
+
+    // --- Cartes ----------------------------------------------------------------
+
+    public ActionCardViewModel Card(string id)
+    {
+        if (!_cards.TryGetValue(id, out var card))
+        {
+            card = new ActionCardViewModel(this, Services.Action(id));
+            _cards[id] = card;
+        }
+        return card;
+    }
+
+    public IEnumerable<ActionCardViewModel> CardsFor(AppPage page, params string[] except) =>
+        Services.Actions.Where(a => a.Page == page && !except.Contains(a.Id)).Select(a => Card(a.Id));
+
+    // --- En-tête et état général ------------------------------------------------------
+
+    public bool IsAdmin { get; }
+    public string AppVersion => $"AtelierPC {Services.Version}";
+    public string Company => Services.Settings.Brand.Company;
+    public string MachineName => Services.MachineName;
+    public string LogFileDisplay => Services.LogFile;
+    public bool IsSimulation => Services.Preferences.Simulation;
+    public string Technician => Services.Logger.Technician;
+
+    private SystemSnapshot? _system;
+    public SystemSnapshot? System
+    {
+        get => _system;
+        set { if (Set(ref _system, value)) OnPropertyChanged(nameof(RunsAsDifferentUser)); }
+    }
+
+    public bool RunsAsDifferentUser => System?.RunsAsDifferentUser == true;
+
+    public void NotifySimulationChanged()
+    {
+        OnPropertyChanged(nameof(IsSimulation));
+        Home.RebuildWarnings();
+    }
+
+    private void ChangeTechnician()
+    {
+        var prefs = Services.Preferences;
+        var dlg = DialogService.Show(new TechnicianDialog(prefs.Technicians, Technician, allowCancel: true));
+        if (dlg.ShowDialog() != true || dlg.SelectedName is null) return;
+        SetTechnician(dlg.SelectedName);
+    }
+
+    public void SetTechnician(string name)
+    {
+        var prefs = Services.Preferences;
+        if (!prefs.Technicians.Contains(name, StringComparer.OrdinalIgnoreCase)) prefs.Technicians.Add(name);
+        prefs.LastTechnician = name;
+        Services.SavePreferences();
+        Services.Logger.Technician = name;
+        Services.Logger.Write(LogLevel.Info, "AtelierPC", $"Technicien : {name}");
+        OnPropertyChanged(nameof(Technician));
+        Settings.RefreshTechnicians();
+    }
+
+    // --- Mode labo -----------------------------------------------------------------------
+
+    private bool _labActive;
+    private string? _labSince;
+
+    public bool LabActive
+    {
+        get => _labActive;
+        private set => Set(ref _labActive, value);
+    }
+
+    public string? LabSince
+    {
+        get => _labSince;
+        private set => Set(ref _labSince, value);
+    }
+
+    public void RefreshLabState()
+    {
+        var snap = Services.States.LoadLab(Services.MachineName);
+        LabActive = snap is not null;
+        LabSince = snap is null ? null : $"Mode labo actif depuis le {snap.CreatedAt:dd/MM à HH:mm} ({snap.Technician})";
+    }
+
+    // --- Tâche en cours ----------------------------------------------------------------------
+
+    private bool _isBusy;
+    private string _taskTitle = string.Empty;
+    private string _taskStep = string.Empty;
+    private double _taskPercent;
+    private bool _taskIndeterminate = true;
+    private string _taskElapsed = "00:00";
+    private bool _canCancel;
+
+    public bool IsBusy
+    {
+        get => _isBusy;
+        private set { if (Set(ref _isBusy, value)) CommandManager.InvalidateRequerySuggested(); }
+    }
+
+    public string TaskTitle { get => _taskTitle; private set => Set(ref _taskTitle, value); }
+    public string TaskStep { get => _taskStep; private set => Set(ref _taskStep, value); }
+    public double TaskPercent { get => _taskPercent; private set => Set(ref _taskPercent, value); }
+    public bool TaskIndeterminate { get => _taskIndeterminate; private set => Set(ref _taskIndeterminate, value); }
+    public string TaskElapsed { get => _taskElapsed; private set => Set(ref _taskElapsed, value); }
+    public bool CanCancel { get => _canCancel; private set => Set(ref _canCancel, value); }
+
+    // --- Bandeau de résultat ---------------------------------------------------------------------
+
+    private bool _resultVisible;
+    private string _resultKind = "ok";
+    private string _resultTitle = string.Empty;
+    private string _resultMessage = string.Empty;
+    private string? _resultPath;
+
+    public bool ResultVisible { get => _resultVisible; private set => Set(ref _resultVisible, value); }
+    public string ResultKind { get => _resultKind; private set => Set(ref _resultKind, value); }
+    public string ResultTitle { get => _resultTitle; private set => Set(ref _resultTitle, value); }
+    public string ResultMessage { get => _resultMessage; private set => Set(ref _resultMessage, value); }
+    public string? ResultPath
+    {
+        get => _resultPath;
+        private set { if (Set(ref _resultPath, value)) OnPropertyChanged(nameof(HasResultPath)); }
+    }
+    public bool HasResultPath => !string.IsNullOrEmpty(_resultPath);
+
+    // --- Journal en direct ------------------------------------------------------------------------
+
+    private bool _showLogPanel;
+    public bool ShowLogPanel { get => _showLogPanel; set => Set(ref _showLogPanel, value); }
+
+    private void AddLiveLine(LogEntry e)
+    {
+        string kind = e.Level switch
+        {
+            LogLevel.Ok => "ok",
+            LogLevel.Warn => "warn",
+            LogLevel.Error => "error",
+            LogLevel.Command => "cmd",
+            LogLevel.Output => "muted",
+            LogLevel.Start => "start",
+            LogLevel.End => LogEntry.ParseEndStatus(e.Message) switch
+            {
+                ActionStatus.Reussi => "ok",
+                ActionStatus.ReussiAvecAvertissements => "warn",
+                ActionStatus.Echec => "error",
+                _ => "muted",
+            },
+            _ => "text",
+        };
+        string text = e.Level switch
+        {
+            LogLevel.Command => "> " + e.Message,
+            LogLevel.Start => $"▶ {e.Action} ({e.Technician})",
+            LogLevel.End => $"■ {e.Action} : {e.Message}",
+            _ => e.Message,
+        };
+        LiveLog.Add(new LiveLogLine(e.Time.ToString("HH:mm:ss"), text, kind));
+        while (LiveLog.Count > MaxLiveLines) LiveLog.RemoveAt(0);
+    }
+
+    // --- Commandes --------------------------------------------------------------------------------
+
+    public ICommand CancelCommand { get; }
+    public ICommand CloseResultCommand { get; }
+    public ICommand OpenResultPathCommand { get; }
+    public ICommand ToggleLogPanelCommand { get; }
+    public ICommand ClearLiveLogCommand { get; }
+    public ICommand OpenLogFolderCommand { get; }
+    public ICommand GoToRecoveryCommand { get; }
+    public ICommand RestoreLabCommand { get; }
+    public ICommand ChangeTechnicianCommand { get; }
+
+    // --- Exécution d'une action -----------------------------------------------------------------------
+
+    /// <summary>
+    /// Parcours complet : saisies, confirmation, vérification réseau, exécution en arrière-plan
+    /// avec progression, affichage du résultat, puis rafraîchissement des écrans.
+    /// </summary>
+    public async Task RunActionAsync(ActionCardViewModel card, bool undo, object? parameter)
+    {
+        if (IsBusy || Services.Runner.IsBusy) return;
+        var def = card.Definition;
+
+        // 1. Saisies
+        ActionInputs inputs;
+        if (undo)
+        {
+            inputs = new ActionInputs();
+        }
+        else
+        {
+            switch (def.Input)
+            {
+                case ActionInputKind.Office:
+                    var setup = Services.Paths.Resolve(Services.Settings.Office.SetupPath);
+                    var dlg = DialogService.Show(new OfficeDialog(Services.Settings.Office, setup));
+                    if (dlg.ShowDialog() != true || dlg.Request is null) return;
+                    inputs = new ActionInputs { Office = dlg.Request };
+                    break;
+                case ActionInputKind.Disk:
+                    if (parameter is not int disk) return;
+                    inputs = new ActionInputs { DiskNumber = disk };
+                    break;
+                case ActionInputKind.SoftwareSelection:
+                    var list = parameter as IReadOnlyList<SoftwareItem>;
+                    if (list is { Count: 0 })
+                    {
+                        DialogService.Inform("Aucun logiciel coché", "Cochez au moins un logiciel à installer.");
+                        return;
+                    }
+                    inputs = new ActionInputs { Software = list };
+                    break;
+                default:
+                    inputs = new ActionInputs();
+                    break;
+            }
+        }
+
+        // 2. Confirmation (la saisie Office vaut confirmation)
+        string? confirm = undo ? def.UndoConfirmation : def.Input == ActionInputKind.Office ? null : def.Confirmation;
+        if (!undo && confirm is null && def.Risk == RiskLevel.Sensible) confirm = "Cette action est sensible. Continuer ?";
+        if (confirm is not null)
+        {
+            var kind = def.Risk == RiskLevel.Sensible ? DialogKind.Danger : DialogKind.Warning;
+            var label = undo ? def.UndoLabel : def.RunLabel;
+            if (IsSimulation) confirm += "\n\nMode simulation actif : aucune modification ne sera réellement faite.";
+            if (!DialogService.Confirm(undo ? $"{def.Title} : {def.UndoLabel}" : def.Title, confirm, label, kind)) return;
+        }
+
+        // 3. Réseau
+        if (!undo && def.NeedsInternet && !NetworkInterface.GetIsNetworkAvailable())
+        {
+            if (!DialogService.Confirm("Pas de réseau détecté",
+                    "Cette action a besoin d'Internet et aucune connexion réseau n'est active. Lancer quand même ?", "Lancer quand même")) return;
+        }
+
+        // 4. Exécution
+        ResultVisible = false;
+        IsBusy = true;
+        card.IsRunning = true;
+        ShowLogPanel = true;
+        TaskTitle = undo ? $"{def.Title} : {def.UndoLabel}" : def.Title;
+        TaskStep = "Démarrage…";
+        TaskPercent = 0;
+        TaskIndeterminate = true;
+        CanCancel = !undo && def.Cancellable;
+        TaskElapsed = "00:00";
+        _stopwatch.Restart();
+        _elapsedTimer.Start();
+        _cts = new CancellationTokenSource();
+
+        var progress = new Progress<ProgressInfo>(p =>
+        {
+            if (!string.IsNullOrWhiteSpace(p.Step)) TaskStep = p.Step;
+            if (p.Percent is { } v) { TaskPercent = v; TaskIndeterminate = false; }
+        });
+
+        ActionResult result;
+        try
+        {
+            result = await Services.Runner.RunAsync(def, undo, inputs, progress, _cts.Token);
+        }
+        finally
+        {
+            _elapsedTimer.Stop();
+            _stopwatch.Stop();
+            _cts.Dispose();
+            _cts = null;
+            card.IsRunning = false;
+            IsBusy = false;
+            CanCancel = false;
+        }
+
+        // 5. Résultat
+        card.SetResult(result);
+        ShowResult(TaskTitle, result);
+
+        if (result.Data is IReadOnlyList<RecoveryKeyInfo> keys && keys.Count > 0)
+            DialogService.Show(new SecretsDialog(keys)).ShowDialog();
+
+        if (result.RebootRequired && !IsSimulation && result.Status != ActionStatus.Annule)
+            AskRestart();
+
+        await RefreshAfterActionAsync();
+    }
+
+    private void ShowResult(string title, ActionResult r)
+    {
+        ResultKind = r.Status switch
+        {
+            ActionStatus.Reussi => "ok",
+            ActionStatus.ReussiAvecAvertissements => "warn",
+            ActionStatus.Echec => "error",
+            _ => "muted",
+        };
+        ResultTitle = $"{title} : {LogEntry.StatusLabel(r.Status)}";
+        ResultMessage = r.Message + (r.RebootRequired ? " Un redémarrage est nécessaire." : string.Empty);
+        ResultPath = r.OutputPath;
+        ResultVisible = true;
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private void AskRestart()
+    {
+        if (!DialogService.Confirm("Redémarrage nécessaire",
+                "Un redémarrage est nécessaire pour terminer. Redémarrer le poste dans 30 secondes ?\n\nAnnulation possible avec la commande « shutdown /a ».",
+                "Redémarrer", DialogKind.Warning)) return;
+        try
+        {
+            var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "shutdown.exe"))
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            foreach (var a in new[] { "/r", "/t", "30", "/c", "AtelierPC : redémarrage demandé par le technicien." }) psi.ArgumentList.Add(a);
+            Process.Start(psi)?.Dispose();
+            Services.Logger.Write(LogLevel.Warn, "AtelierPC", "Redémarrage du poste programmé dans 30 secondes.");
+        }
+        catch (Exception ex)
+        {
+            DialogService.Inform("Redémarrage impossible", ex.Message, DialogKind.Error);
+        }
+    }
+
+    private async Task RefreshAfterActionAsync()
+    {
+        RefreshLabState();
+        Home.RefreshRecent();
+        switch (CurrentPage)
+        {
+            case ActionsPageViewModel p: await p.RefreshStatesAsync(); break;
+            case RecoveryViewModel r: await r.RefreshAsync(); break;
+            case PreparationViewModel p: await p.RefreshStatesAsync(); break;
+            case LogsViewModel l: l.Refresh(); break;
+        }
+    }
+
+    // --- Démarrage et fermeture ----------------------------------------------------------------
+
+    public async Task StartAsync()
+    {
+        var log = Services.Logger;
+        log.Write(LogLevel.Info, "AtelierPC", $"Démarrage de {AppVersion} sur {MachineName} - technicien {Technician}.");
+        log.Write(LogLevel.Info, "AtelierPC", $"Clé : {Services.Paths.Root} - données : {Services.Paths.DataRoot}");
+        if (IsSimulation) log.Write(LogLevel.Warn, "AtelierPC", "MODE SIMULATION : aucune modification ne sera faite.");
+        if (!IsAdmin) log.Write(LogLevel.Warn, "AtelierPC", "Droits administrateur absents : la plupart des actions échoueront.");
+        foreach (var w in Services.StartupWarnings) log.Write(LogLevel.Warn, "AtelierPC", w);
+
+        RefreshLabState();
+        if (LabActive) log.Write(LogLevel.Warn, "AtelierPC", LabSince ?? "Mode labo actif.");
+        await Home.LoadAsync();
+    }
+
+    /// <summary>Vrai si l'application peut se fermer (confirmations éventuelles).</summary>
+    public bool ConfirmClose()
+    {
+        if (IsBusy && !DialogService.Confirm("Action en cours",
+                $"« {TaskTitle} » est en cours. Quitter maintenant peut laisser une opération inachevée sur ce poste. Quitter quand même ?",
+                "Quitter", DialogKind.Danger))
+            return false;
+        if (LabActive && !DialogService.Confirm("Mode labo toujours actif",
+                "Le mode labo est encore actif sur ce poste (montage automatique désactivé, TRIM désactivé…). Pensez à revenir à l'état d'origine avant de rendre le poste. Quitter quand même ?",
+                "Quitter", DialogKind.Warning))
+            return false;
+        Services.Logger.Write(LogLevel.Info, "AtelierPC", "Fermeture.");
+        return true;
+    }
+
+    // --- Utilitaires ------------------------------------------------------------------------------
+
+    public static void OpenInExplorer(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+        try
+        {
+            if (File.Exists(path))
+                Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { "/select,", path }, UseShellExecute = false })?.Dispose();
+            else
+            {
+                Directory.CreateDirectory(path);
+                Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { path }, UseShellExecute = false })?.Dispose();
+            }
+        }
+        catch (Exception ex)
+        {
+            DialogService.Inform("Ouverture impossible", ex.Message, DialogKind.Error);
+        }
+    }
+
+    private static string FormatElapsed(TimeSpan t) =>
+        t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes:00}:{t.Seconds:00}";
+}

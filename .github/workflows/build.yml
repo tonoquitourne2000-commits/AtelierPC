@@ -1,0 +1,94 @@
+name: Compilation AtelierPC
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Tests de la logique
+        run: dotnet run --project tests/AtelierPC.Core.Tests -c Release
+
+      - name: Syntaxe des scripts (Windows PowerShell 5.1, celui des postes clients)
+        shell: powershell
+        run: |
+          $fail = 0
+          foreach ($f in Get-ChildItem src/AtelierPC.Core/Scripts -Filter *.ps1) {
+              $tokens = $null; $errors = $null
+              [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$tokens, [ref]$errors)
+              if ($errors.Count) { $fail++; foreach ($e in $errors) { Write-Host ("::error file={0},line={1}::{2}" -f $f.Name, $e.Extent.StartLineNumber, $e.Message) } }
+              else { Write-Host "OK  $($f.Name)" }
+          }
+          if ($fail) { exit 1 }
+
+      - name: Analyse des scripts (PSScriptAnalyzer, erreurs uniquement)
+        shell: powershell
+        run: |
+          Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Scope CurrentUser | Out-Null
+          Set-PSRepository PSGallery -InstallationPolicy Trusted
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          $r = Invoke-ScriptAnalyzer -Path src/AtelierPC.Core/Scripts -Severity Error
+          $r | Format-Table RuleName, ScriptName, Line, Message -AutoSize | Out-String -Width 220
+          if ($r) { exit 1 }
+
+      - name: Compiler AtelierPC.exe (fichier unique autonome)
+        run: dotnet publish src/AtelierPC/AtelierPC.csproj -c Release -o publish/exe
+
+      - name: Préparer le dossier de la clé USB
+        shell: pwsh
+        run: |
+          $root = 'publish/AtelierPC'
+          New-Item -ItemType Directory -Force -Path $root, "$root/config", "$root/OfficeODT", "$root/Journaux", "$root/Rapports", "$root/Etat" | Out-Null
+          Copy-Item publish/exe/AtelierPC.exe $root/
+          Copy-Item package/LISEZMOI.txt $root/
+          Copy-Item package/config/settings.json $root/config/
+          Copy-Item package/OfficeODT/LISEZMOI.txt $root/OfficeODT/
+          foreach ($d in 'Journaux', 'Rapports', 'Etat') { Set-Content -Path "$root/$d/.garder" -Value '' }
+          $exe = Get-Item "$root/AtelierPC.exe"
+          "Taille de AtelierPC.exe : {0:N1} Mo" -f ($exe.Length / 1MB)
+          Compress-Archive -Path "$root/*" -DestinationPath publish/AtelierPC_cle_USB.zip -Force
+
+      - name: Mettre à disposition (onglet Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AtelierPC_cle_USB
+          path: publish/AtelierPC
+          retention-days: 30
+
+      - name: Publier « Dernière version » (onglet Releases)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete derniere-version --yes --cleanup-tag 2>$null
+          $notes = "Compilation automatique du commit ${{ github.sha }}.`n`nTéléchargez AtelierPC_cle_USB.zip, décompressez-le à la racine de la clé USB, puis lancez AtelierPC.exe."
+          gh release create derniere-version publish/AtelierPC_cle_USB.zip --title "AtelierPC - dernière version" --notes "$notes" --prerelease --target ${{ github.sha }}
+
+      - name: Publier la version (tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" publish/AtelierPC_cle_USB.zip --title "AtelierPC ${{ github.ref_name }}" --generate-notes

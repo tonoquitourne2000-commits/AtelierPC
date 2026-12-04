@@ -1,0 +1,34 @@
+ATELIERPC - FH INFORMATIQUE 54
+==============================
+
+CONTENU DE LA CLÉ
+  AtelierPC.exe           L'application (aucune installation nécessaire)
+  config\settings.json    Catalogue de logiciels et éditions Office (aucun secret)
+  config\preferences.json Techniciens, thème, mode simulation (créé automatiquement)
+  OfficeODT\              Déposez ici setup.exe (Office Deployment Tool de Microsoft)
+  Journaux\               Un journal par jour et par poste (créé automatiquement)
+  Rapports\               Rapports de diagnostic, batterie et énergie
+  Etat\                   États d'origine sauvegardés (mode labo, performances)
+
+LANCEMENT
+  Double-clic sur AtelierPC.exe, puis accepter l'invite Windows (droits administrateur).
+  Au premier lancement, saisissez votre nom de technicien.
+
+PREMIER LANCEMENT SUR UN PC : « Windows a protégé votre ordinateur »
+  L'exécutable n'est pas signé numériquement : cliquez sur « Informations complémentaires »
+  puis « Exécuter quand même ». Si le zip a été téléchargé : clic droit sur le zip
+  > Propriétés > cocher « Débloquer » AVANT de le décompresser.
+
+TESTER SANS RIEN MODIFIER
+  Paramètres > Mode simulation. Les actions sont journalisées mais rien n'est modifié
+  (les diagnostics, qui ne font que lire, s'exécutent réellement).
+
+OFFICE
+  Téléchargez l'Office Deployment Tool sur le site de Microsoft, lancez-le pour l'extraire
+  et copiez setup.exe dans le dossier OfficeODT de la clé.
+  La clé de licence est saisie à la main : elle n'est jamais enregistrée ni journalisée.
+
+MODE LABO (récupération de données)
+  L'état d'origine du poste est sauvegardé dans Etat\ avant toute modification.
+  Tant qu'il est actif, un bandeau orange l'indique sur toutes les pages.
+  Revenez à l'état d'origine AVANT de rendre le poste.

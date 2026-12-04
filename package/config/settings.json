@@ -1,0 +1,40 @@
+{
+  "brand": {
+    "appName": "AtelierPC",
+    "company": "FH Informatique 54"
+  },
+  "software": [
+    {
+      "name": "Mozilla Firefox",
+      "wingetId": "Mozilla.Firefox",
+      "default": true
+    },
+    {
+      "name": "VLC media player",
+      "wingetId": "VideoLAN.VLC",
+      "default": true
+    },
+    {
+      "name": "7-Zip",
+      "wingetId": "7zip.7zip",
+      "default": true
+    }
+  ],
+  "office": {
+    "setupPath": "OfficeODT\\setup.exe",
+    "architecture": "64",
+    "language": "fr-fr",
+    "products": [
+      {
+        "label": "Office LTSC Professionnel Plus 2024 (volume)",
+        "productId": "ProPlus2024Volume",
+        "channel": "PerpetualVL2024"
+      },
+      {
+        "label": "Office LTSC Standard 2024 (volume)",
+        "productId": "Standard2024Volume",
+        "channel": "PerpetualVL2024"
+      }
+    ]
+  }
+}

@@ -1,0 +1,56 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Thème sombre : couleurs tirées du logo AtelierPC. -->
+    <SolidColorBrush x:Key="Bg.Window" Color="#000C1D" />
+    <SolidColorBrush x:Key="Bg.Card" Color="#071A38" />
+    <SolidColorBrush x:Key="Bg.CardHover" Color="#0A2147" />
+    <SolidColorBrush x:Key="Bg.Input" Color="#04152E" />
+    <SolidColorBrush x:Key="Bg.Log" Color="#000711" />
+    <SolidColorBrush x:Key="Bg.Subtle" Color="#0A2147" />
+    <SolidColorBrush x:Key="Border.Card" Color="#12305E" />
+    <SolidColorBrush x:Key="Border.Input" Color="#23467A" />
+    <SolidColorBrush x:Key="Text.Primary" Color="#FAFAFC" />
+    <SolidColorBrush x:Key="Text.Secondary" Color="#9FB3CF" />
+    <SolidColorBrush x:Key="Text.Disabled" Color="#5F7593" />
+
+    <SolidColorBrush x:Key="Accent" Color="#019FFD" />
+    <SolidColorBrush x:Key="Accent.Hover" Color="#38B4FF" />
+    <SolidColorBrush x:Key="Accent.Pressed" Color="#0187D8" />
+    <SolidColorBrush x:Key="Accent.Text" Color="#000C1D" />
+    <SolidColorBrush x:Key="Link" Color="#7CCBFF" />
+
+    <SolidColorBrush x:Key="Highlight.Bg" Color="#0C3C86" />
+    <SolidColorBrush x:Key="Highlight.Border" Color="#1E5BB8" />
+    <SolidColorBrush x:Key="Highlight.Text" Color="#D3E3F8" />
+    <SolidColorBrush x:Key="Highlight.Chip" Color="#0A2F6B" />
+
+    <SolidColorBrush x:Key="Badge.Safe.Bg" Color="#0B2E24" />
+    <SolidColorBrush x:Key="Badge.Safe.Fg" Color="#7BE7B5" />
+    <SolidColorBrush x:Key="Badge.Mod.Bg" Color="#0A2F6B" />
+    <SolidColorBrush x:Key="Badge.Mod.Fg" Color="#9CCBFF" />
+    <SolidColorBrush x:Key="Badge.Sens.Bg" Color="#3A2108" />
+    <SolidColorBrush x:Key="Badge.Sens.Fg" Color="#FFB066" />
+
+    <SolidColorBrush x:Key="Status.Ok" Color="#7BE7B5" />
+    <SolidColorBrush x:Key="Status.Warn" Color="#FFB066" />
+    <SolidColorBrush x:Key="Status.Error" Color="#FF8A8A" />
+    <SolidColorBrush x:Key="Status.Ok.Bg" Color="#0B2E24" />
+    <SolidColorBrush x:Key="Status.Warn.Bg" Color="#3A2108" />
+    <SolidColorBrush x:Key="Status.Error.Bg" Color="#3D1014" />
+
+    <SolidColorBrush x:Key="Lab.Bg" Color="#3A2108" />
+    <SolidColorBrush x:Key="Lab.Border" Color="#F28C28" />
+    <SolidColorBrush x:Key="Lab.Fg" Color="#FFD3A6" />
+    <SolidColorBrush x:Key="Lab.Button" Color="#F28C28" />
+    <SolidColorBrush x:Key="Lab.ButtonText" Color="#1F1000" />
+
+    <SolidColorBrush x:Key="Progress.Track" Color="#0A2F6B" />
+    <SolidColorBrush x:Key="Scroll.Thumb" Color="#2A4C80" />
+
+    <SolidColorBrush x:Key="Log.Text" Color="#C9D6EA" />
+    <SolidColorBrush x:Key="Log.Muted" Color="#7D93B4" />
+    <SolidColorBrush x:Key="Log.Ok" Color="#7BE7B5" />
+    <SolidColorBrush x:Key="Log.Warn" Color="#FFB066" />
+    <SolidColorBrush x:Key="Log.Error" Color="#FF8A8A" />
+    <SolidColorBrush x:Key="Log.Cmd" Color="#AADCF0" />
+</ResourceDictionary>

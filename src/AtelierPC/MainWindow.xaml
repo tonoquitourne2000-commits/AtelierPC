@@ -1,0 +1,267 @@
+<Window x:Class="AtelierPC.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:AtelierPC.Controls"
+        xmlns:vm="clr-namespace:AtelierPC.ViewModels"
+        xmlns:v="clr-namespace:AtelierPC.Views"
+        Style="{StaticResource Style.Window}"
+        Title="AtelierPC" Icon="/Assets/AtelierPC.ico"
+        Width="1320" Height="860" MinWidth="980" MinHeight="640"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:HomeViewModel}"><v:HomeView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PreparationViewModel}"><v:PreparationView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ActionsPageViewModel}"><v:ActionsPageView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:RecoveryViewModel}"><v:RecoveryView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:LogsViewModel}"><v:LogsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView /></DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="248" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ================= Barre latérale ================= -->
+        <Border Grid.Column="0" Background="{StaticResource Sidebar.Bg}" BorderBrush="{StaticResource Sidebar.Border}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="14,18,14,14">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,22">
+                    <Image Source="/Assets/logo.png" Width="52" Height="52" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock FontSize="19" FontWeight="Bold" Foreground="{StaticResource Sidebar.Bright}" FontFamily="{StaticResource Font.Display}">
+                            <Run Text="Atelier" /><Run Text="PC" Foreground="{StaticResource Sidebar.Accent}" />
+                        </TextBlock>
+                        <TextBlock Text="{Binding Company}" FontSize="12" Foreground="{StaticResource Sidebar.Muted}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Bas de la barre : journaux, paramètres, technicien -->
+                <StackPanel DockPanel.Dock="Bottom">
+                    <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
+                                 IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=journaux, Mode=TwoWay}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:IconView Data="{StaticResource Icon.File}" Margin="0,0,12,0" />
+                            <TextBlock Text="Journaux" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
+                                 IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=parametres, Mode=TwoWay}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:IconView Data="{StaticResource Icon.Gear}" Margin="0,0,12,0" />
+                            <TextBlock Text="Paramètres" />
+                        </StackPanel>
+                    </RadioButton>
+
+                    <Border Margin="0,14,0,0" Padding="12,10" CornerRadius="10" Background="#0A2147">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Ghost}" Content="Changer" FontSize="12.5"
+                                    Foreground="#7CCBFF" Command="{Binding ChangeTechnicianCommand}" VerticalAlignment="Center" />
+                            <StackPanel>
+                                <TextBlock Text="TECHNICIEN" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Sidebar.Muted}" />
+                                <TextBlock Text="{Binding Technician}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Sidebar.Bright}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <TextBlock Text="{Binding AppVersion}" FontSize="11" Foreground="{StaticResource Sidebar.Muted}" Margin="4,10,0,0" />
+                </StackPanel>
+
+                <!-- Navigation principale -->
+                <StackPanel>
+                    <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
+                                 IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=accueil, Mode=TwoWay}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:IconView Data="{StaticResource Icon.Home}" Margin="0,0,12,0" />
+                            <TextBlock Text="Accueil" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
+                                 IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=preparation, Mode=TwoWay}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:IconView Data="{StaticResource Icon.Box}" Margin="0,0,12,0" />
+                            <TextBlock Text="Préparation" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
+                                 IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=maintenance, Mode=TwoWay}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:IconView Data="{StaticResource Icon.Wrench}" Margin="0,0,12,0" />
+                            <TextBlock Text="Maintenance" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
+                                 IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=diagnostic, Mode=TwoWay}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:IconView Data="{StaticResource Icon.Pulse}" Margin="0,0,12,0" />
+                            <TextBlock Text="Diagnostic" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
+                                 IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=recuperation, Mode=TwoWay}">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Width="8" Height="8" CornerRadius="4" Background="#F28C28" Margin="10,0,0,0"
+                                    VerticalAlignment="Center" ToolTip="Mode labo actif"
+                                    Visibility="{Binding LabActive, Converter={StaticResource Visible}}" />
+                            <StackPanel Orientation="Horizontal">
+                                <c:IconView Data="{StaticResource Icon.Drive}" Margin="0,0,12,0" />
+                                <TextBlock Text="Récupération" />
+                            </StackPanel>
+                        </DockPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
+                                 IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=personnalisation, Mode=TwoWay}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:IconView Data="{StaticResource Icon.Sliders}" Margin="0,0,12,0" />
+                            <TextBlock Text="Personnalisation" />
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ================= Zone principale ================= -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Bandeau mode labo (sur toutes les pages) -->
+            <Border Grid.Row="0" Background="{DynamicResource Lab.Bg}" BorderBrush="{DynamicResource Lab.Border}" BorderThickness="0,0,0,2"
+                    Padding="32,12" Visibility="{Binding LabActive, Converter={StaticResource Visible}}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource Btn.Ghost}" Content="Voir" Foreground="{DynamicResource Lab.Fg}" Margin="0,0,8,0" Command="{Binding GoToRecoveryCommand}" />
+                        <Button Style="{StaticResource Btn.Lab}" Content="Revenir à l'état d'origine" Command="{Binding RestoreLabCommand}" />
+                    </StackPanel>
+                    <c:IconView DockPanel.Dock="Left" Data="{StaticResource Icon.Warning}" Width="22" Height="22" Foreground="{DynamicResource Lab.Border}" Margin="0,0,12,0" />
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding LabSince}" FontWeight="Bold" Foreground="{DynamicResource Lab.Fg}" TextWrapping="Wrap" />
+                        <TextBlock Text="Montage automatique et TRIM désactivés. Revenez à l'état d'origine avant de rendre le poste." FontSize="12.5"
+                                   Foreground="{DynamicResource Lab.Fg}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Bandeau mode simulation -->
+            <Border Grid.Row="1" Background="{DynamicResource Bg.Subtle}" Padding="32,8"
+                    Visibility="{Binding IsSimulation, Converter={StaticResource Visible}}">
+                <TextBlock Foreground="{DynamicResource Accent}" FontWeight="SemiBold" TextWrapping="Wrap"
+                           Text="MODE SIMULATION : les actions sont journalisées mais rien n'est modifié sur le poste (les diagnostics, eux, s'exécutent)." />
+            </Border>
+
+            <!-- Bandeau de la tâche en cours -->
+            <Border Grid.Row="2" Margin="32,18,32,0" Padding="20,14" CornerRadius="12" BorderThickness="1"
+                    Background="{DynamicResource Highlight.Bg}" BorderBrush="{DynamicResource Highlight.Border}"
+                    Visibility="{Binding IsBusy, Converter={StaticResource Visible}}">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Arrêter après l'étape en cours" MinHeight="32" Padding="12,0"
+                                Command="{Binding CancelCommand}" Visibility="{Binding CanCancel, Converter={StaticResource Visible}}" Margin="12,0,0,0" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding TaskElapsed, StringFormat='Écoulé {0}'}" Foreground="{DynamicResource Highlight.Text}"
+                                   VerticalAlignment="Center" Margin="12,0,0,0" />
+                        <TextBlock Text="{Binding TaskTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <ProgressBar Margin="0,10,0,8" Minimum="0" Maximum="100" Value="{Binding TaskPercent, Mode=OneWay}" IsIndeterminate="{Binding TaskIndeterminate}" />
+                    <TextBlock Text="{Binding TaskStep}" Foreground="{DynamicResource Highlight.Text}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+
+            <!-- Bandeau de résultat -->
+            <Border x:Name="ResultBanner" Grid.Row="3" Margin="32,18,32,0" Padding="18,12" CornerRadius="12" BorderThickness="1"
+                    Visibility="{Binding ResultVisible, Converter={StaticResource Visible}}">
+                <Border.Style>
+                    <Style TargetType="{x:Type Border}">
+                        <Setter Property="Background" Value="{DynamicResource Status.Ok.Bg}" />
+                        <Setter Property="BorderBrush" Value="{DynamicResource Status.Ok}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ResultKind}" Value="warn">
+                                <Setter Property="Background" Value="{DynamicResource Status.Warn.Bg}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource Status.Warn}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding ResultKind}" Value="error">
+                                <Setter Property="Background" Value="{DynamicResource Status.Error.Bg}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource Status.Error}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding ResultKind}" Value="muted">
+                                <Setter Property="Background" Value="{DynamicResource Bg.Card}" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource Border.Card}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Icon}" Command="{Binding CloseResultCommand}" ToolTip="Fermer"
+                            AutomationProperties.Name="Fermer le message" VerticalAlignment="Top">
+                        <c:IconView Data="{StaticResource Icon.Close}" Width="16" Height="16" />
+                    </Button>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Ouvrir le dossier" MinHeight="32" Padding="12,0" Margin="12,0,8,0"
+                            VerticalAlignment="Center" Command="{Binding OpenResultPathCommand}"
+                            Visibility="{Binding HasResultPath, Converter={StaticResource Visible}}" />
+                    <StackPanel>
+                        <TextBlock Text="{Binding ResultTitle}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding ResultMessage}" Foreground="{DynamicResource Text.Primary}" FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Page courante -->
+            <ContentControl Grid.Row="4" Content="{Binding CurrentPage}" Focusable="False" />
+
+            <!-- Pied : activité -->
+            <Border Grid.Row="5" Background="{StaticResource Sidebar.Bg}" BorderBrush="{StaticResource Sidebar.Border}" BorderThickness="0,1,0,0" Padding="24,8">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Ghost}" Foreground="#7CCBFF" Command="{Binding ToggleLogPanelCommand}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:IconView Data="{StaticResource Icon.Log}" Width="16" Height="16" Margin="0,0,8,0" />
+                            <TextBlock Text="Journal en direct" />
+                        </StackPanel>
+                    </Button>
+                    <c:IconView DockPanel.Dock="Left" Data="{StaticResource Icon.Pulse}" Width="20" Height="20" Foreground="#5C7A9E" Margin="0,0,10,0" />
+                    <TextBlock VerticalAlignment="Center" Foreground="{StaticResource Sidebar.Muted}" FontSize="12.5" TextTrimming="CharacterEllipsis">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}">
+                                <Setter Property="Text" Value="{Binding LogFileDisplay, StringFormat='Aucune tâche en cours  ·  journal : {0}'}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                        <Setter Property="Text" Value="{Binding TaskTitle, StringFormat='En cours : {0}'}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <!-- ================= Journal en direct ================= -->
+        <Border Grid.Column="2" Width="420" Background="{DynamicResource Bg.Log}" BorderBrush="{DynamicResource Border.Card}" BorderThickness="1,0,0,0"
+                Visibility="{Binding ShowLogPanel, Converter={StaticResource Visible}}">
+            <DockPanel Margin="16,14,8,10">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,6,10">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Icon}" Foreground="#9FB3CF" Command="{Binding ToggleLogPanelCommand}" ToolTip="Masquer"
+                            AutomationProperties.Name="Masquer le journal">
+                        <c:IconView Data="{StaticResource Icon.Close}" Width="16" Height="16" />
+                    </Button>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Icon}" Foreground="#9FB3CF" Command="{Binding OpenLogFolderCommand}" ToolTip="Ouvrir le dossier des journaux"
+                            AutomationProperties.Name="Ouvrir le dossier des journaux">
+                        <c:IconView Data="{StaticResource Icon.Folder}" Width="16" Height="16" />
+                    </Button>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Ghost}" Foreground="#9FB3CF" Content="Effacer" FontSize="12.5" Command="{Binding ClearLiveLogCommand}"
+                            ToolTip="Efface l'affichage (le fichier journal est conservé)" />
+                    <TextBlock Text="Journal en direct" FontSize="15" FontWeight="SemiBold" Foreground="#FAFAFC" VerticalAlignment="Center" />
+                </DockPanel>
+                <ListBox x:Name="LiveLogList" Style="{StaticResource Log.ListBox}" ItemsSource="{Binding LiveLog}"
+                         ItemTemplate="{StaticResource LiveLogLine}" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

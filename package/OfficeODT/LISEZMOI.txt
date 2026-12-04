@@ -1,0 +1,2 @@
+Déposez ici setup.exe : l'Office Deployment Tool (ODT), à télécharger sur le Centre de téléchargement Microsoft.
+Le setup.exe de votre ancien kit USB (version 16.0.20527.20150, signé par Microsoft) convient.

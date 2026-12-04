@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Application Windows (WPF). Toute la logique est dans AtelierPC.Core ;
+    ce projet ne contient que l'interface.
+    Publication : un seul AtelierPC.exe autonome (rien à installer sur le poste client).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>AtelierPC</AssemblyName>
+    <RootNamespace>AtelierPC</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\AtelierPC.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Company>FH Informatique 54</Company>
+    <Product>AtelierPC</Product>
+    <Description>AtelierPC - outil du technicien FH Informatique 54</Description>
+    <Copyright>FH Informatique 54</Copyright>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+
+    <!-- Exécutable unique et autonome pour la clé USB -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+    <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AtelierPC.Core\AtelierPC.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\AtelierPC.ico" />
+  </ItemGroup>
+
+</Project>
