@@ -2,11 +2,10 @@
 
 ## Liées à l'environnement de développement
 
-- **L'application n'a pas encore été exécutée sous Windows.** La logique est couverte par 97 tests automatiques et le code
-  de l'interface a été vérifié statiquement, mais le comportement réel (affichage, commandes Windows) doit être validé
-  avec la liste de [TESTS.md](TESTS.md), section 3, sur une machine virtuelle.
-- La compilation de l'exécutable n'a lieu que sur GitHub (runner Windows). Une erreur de compilation éventuelle
-  apparaîtra dans l'onglet **Actions** du dépôt.
+- **L'application compile et ses tests passent sous Windows, mais elle n'a pas encore été lancée sur un poste.**
+  Le comportement réel (affichage, commandes Windows) doit être validé avec la liste de [TESTS.md](TESTS.md),
+  section 3, sur une machine virtuelle.
+- La compilation de l'exécutable a lieu sur GitHub (runner Windows) ; une erreur éventuelle apparaît dans l'onglet **Actions**.
 
 ## Fonctionnelles
 
@@ -33,7 +32,7 @@
   de code supprimerait cet avertissement et limiterait les faux positifs d'antivirus.
 - Une chaîne .NET ne peut pas être effacée de force de la mémoire : la clé Office y reste le temps de l'activation
   (même limite que l'ancien kit). Elle n'est jamais écrite sur disque ni journalisée.
-- La taille de l'exécutable (moteur .NET inclus) est d'environ 70 à 150 Mo.
+- La taille de l'exécutable (moteur .NET inclus) est d'environ 60 Mo.
 
 ## Reportées à une version 2
 

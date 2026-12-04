@@ -3,7 +3,7 @@
 ## 1. Tests automatiques de la logique — effectués
 
 Commande : `dotnet run --project tests/AtelierPC.Core.Tests -c Release`
-Résultat du 04/12/2026 (Linux, .NET 10) : **97 réussis, 0 échec**. Ils sont relancés par GitHub à chaque compilation (sous Windows).
+Résultat du 04/12/2026 : **97 réussis, 0 échec** sous Linux, et **97 réussis, 0 échec sous Windows** (GitHub Actions). Ils sont relancés à chaque compilation.
 
 | Domaine | Tests | Ce qui est vérifié |
 |---|---:|---|
@@ -30,8 +30,8 @@ Résultat du 04/12/2026 (Linux, .NET 10) : **97 réussis, 0 échec**. Ils sont r
 | Toutes les ressources référencées (styles, couleurs, icônes) existent | OK (0 manquante) |
 | Tous les noms de propriétés utilisés dans les liaisons XAML existent dans les modèles de vue | OK |
 | Code C# de l'interface compilé contre une reproduction des types WPF + code généré depuis le XAML | OK, 1 erreur trouvée et corrigée (`using System.IO` manquant) |
-| Compilation réelle de l'exécutable WPF | **Faite par GitHub** (impossible dans l'environnement de développement) |
-| Syntaxe des scripts sous Windows PowerShell 5.1 + PSScriptAnalyzer | **Faite par GitHub** à chaque compilation |
+| Compilation réelle de l'exécutable WPF (GitHub, Windows) | OK, **0 avertissement** ; AtelierPC.exe autonome de 59,7 Mo |
+| Syntaxe des 11 scripts sous Windows PowerShell 5.1 + PSScriptAnalyzer (erreurs) | OK (GitHub, à chaque compilation) |
 
 ## 3. Tests à dérouler sur une machine virtuelle Windows — à faire
 
