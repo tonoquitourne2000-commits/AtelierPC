@@ -81,12 +81,27 @@ public partial class App : Application
         base.OnExit(e);
     }
 
+    private bool _showingError;
+    private DateTime _lastErrorDialog = DateTime.MinValue;
+
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        LogCrash(e.Exception);
-        DialogService.Inform("Erreur inattendue",
-            $"{e.Exception.Message}\n\nL'erreur est enregistrée dans le journal. AtelierPC reste ouvert.", DialogKind.Error);
         e.Handled = true;
+        LogCrash(e.Exception);
+        // Une seule fenêtre d'erreur à la fois, et pas plus d'une toutes les 10 secondes :
+        // une erreur répétée ne doit pas ouvrir une cascade de fenêtres (les suivantes restent journalisées).
+        if (_showingError || DateTime.Now - _lastErrorDialog < TimeSpan.FromSeconds(10)) return;
+        _showingError = true;
+        try
+        {
+            DialogService.Inform("Erreur inattendue",
+                $"{e.Exception.Message}\n\nL'erreur est enregistrée dans le journal. AtelierPC reste ouvert.", DialogKind.Error);
+        }
+        finally
+        {
+            _showingError = false;
+            _lastErrorDialog = DateTime.Now;
+        }
     }
 
     private void LogCrash(Exception? ex)

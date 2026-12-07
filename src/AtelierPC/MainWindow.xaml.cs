@@ -1,6 +1,7 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Threading;
 using AtelierPC.Services;
 using AtelierPC.ViewModels;
 
@@ -23,10 +24,22 @@ public partial class MainWindow : Window
         Closing += OnClosing;
     }
 
+    private bool _scrollPending;
+
     private void OnLiveLogChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action != NotifyCollectionChangedAction.Add || LiveLogList.Items.Count == 0) return;
-        LiveLogList.ScrollIntoView(LiveLogList.Items[^1]);
+        if (e.Action != NotifyCollectionChangedAction.Add || _scrollPending) return;
+        _scrollPending = true;
+        // Défilement différé : la liste doit d'abord avoir traité l'ajout. Faire défiler pendant la
+        // notification provoquait « Un ItemsControl est incohérent par rapport à la source de ses éléments ».
+        Dispatcher.InvokeAsync(() =>
+        {
+            _scrollPending = false;
+            int count = LiveLogList.Items.Count;
+            if (count == 0 || !LiveLogList.IsVisible) return;
+            try { LiveLogList.ScrollIntoView(LiveLogList.Items[count - 1]); }
+            catch (InvalidOperationException) { /* défilement seulement : sans conséquence */ }
+        }, DispatcherPriority.Background);
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)

@@ -50,7 +50,12 @@ public sealed class MainViewModel : ObservableObject
         _elapsedTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _elapsedTimer.Tick += (_, _) => TaskElapsed = FormatElapsed(_stopwatch.Elapsed);
 
-        Services.Logger.EntryWritten += e => Application.Current?.Dispatcher.InvokeAsync(() => AddLiveLine(e));
+        // L'affichage du journal ne doit jamais faire échouer l'application (le fichier, lui, est déjà écrit).
+        Services.Logger.EntryWritten += e => Application.Current?.Dispatcher.InvokeAsync(() =>
+        {
+            try { AddLiveLine(e); }
+            catch (Exception ex) { Debug.WriteLine($"Journal en direct : {ex.Message}"); }
+        });
 
         Home = new HomeViewModel(this);
         Preparation = new PreparationViewModel(this);
