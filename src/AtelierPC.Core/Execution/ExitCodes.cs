@@ -6,8 +6,26 @@ namespace AtelierPC.Core.Execution;
 /// Interprétation des codes de sortie. Chaque outil a ses conventions :
 /// un code différent de 0 n'est pas toujours une erreur.
 /// </summary>
+public enum RobocopyOutcome
+{
+    NothingToCopy,
+    Success,
+    /// <summary>Des fichiers n'ont pas pu être copiés (illisibles, refusés).</summary>
+    Partial,
+    Fatal,
+}
+
 public static class ExitCodes
 {
+    /// <summary>Robocopy : 0 rien à copier, 1 à 7 succès, 8 à 15 copie partielle, 16 et plus erreur grave.</summary>
+    public static RobocopyOutcome Robocopy(int code) => code switch
+    {
+        0 => RobocopyOutcome.NothingToCopy,
+        > 0 and < 8 => RobocopyOutcome.Success,
+        >= 8 and < 16 => RobocopyOutcome.Partial,
+        _ => RobocopyOutcome.Fatal,
+    };
+
     public const int RebootRequired = 3010;
     public const int RebootInitiated = 1641;
 

@@ -11,6 +11,8 @@ public enum AppPage
     Diagnostic,
     Recuperation,
     Personnalisation,
+    /// <summary>Tests et benchmarks.</summary>
+    Tests,
 }
 
 /// <summary>Niveau de risque affiché sur la carte d'une action.</summary>
@@ -106,6 +108,9 @@ public sealed class ActionDefinition
     /// <summary>Texte additionnel affiché sous la description (ex. « Redémarrage conseillé »).</summary>
     public string? Note { get; init; }
 
+    /// <summary>Action déclenchée depuis un écran dédié (liste, bouton) et non affichée comme carte.</summary>
+    public bool HiddenFromCards { get; init; }
+
     public bool NeedsConfirmation => Risk == RiskLevel.Sensible || Confirmation is not null;
 }
 
@@ -119,4 +124,6 @@ public enum ActionInputKind
     SoftwareSelection,
     /// <summary>Choix d'un disque (Récupération).</summary>
     Disk,
+    /// <summary>Dossier source à sauver et dossier de destination.</summary>
+    FolderPair,
 }

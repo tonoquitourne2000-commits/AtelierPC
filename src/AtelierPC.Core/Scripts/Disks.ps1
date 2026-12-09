@@ -1,4 +1,4 @@
-# AtelierPC - Liste des disques physiques (lecture seule).
+﻿# AtelierPC - Liste des disques physiques (lecture seule).
 # Sortie : une ligne « @@JSON|[...] ».
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
@@ -16,6 +16,8 @@ try {
             friendlyName    = "$($d.FriendlyName)".Trim()
             busType         = "$($d.BusType)"
             sizeGb          = [math]::Round($d.Size / 1GB, 1)
+            sizeBytes       = [int64]$d.Size
+            serialNumber    = "$($d.SerialNumber)".Trim()
             partitionStyle  = "$($d.PartitionStyle)"
             isOffline       = [bool]$d.IsOffline
             isReadOnly      = [bool]$d.IsReadOnly

@@ -81,7 +81,7 @@ public static class PreparationActions
         {
             Id = ActionIds.Office,
             Title = "Office : installer et activer",
-            Description = "Installe Office avec l'outil officiel de Microsoft (ODT), puis l'active avec la clé saisie. La clé n'est jamais enregistrée ni journalisée.",
+            Description = "Microsoft 365 Personnel par défaut (activation par le compte Microsoft du client, sans clé), ou une autre édition. Installation par l'outil officiel de Microsoft (ODT). Une clé n'est demandée que pour les licences en volume ; elle n'est jamais enregistrée ni journalisée.",
             Page = AppPage.Preparation,
             Risk = RiskLevel.ModifieLeSysteme,
             RunLabel = "Choisir l'édition…",
@@ -225,13 +225,23 @@ public static class PreparationActions
     {
         var req = ctx.Inputs.Office;
         if (req is null) return ActionResult.Failed("Aucune demande Office reçue.");
-        var key = OfficeRequest.NormalizeKey(req.Key);
-        if (key is null) return ActionResult.Failed("Clé invalide : 25 caractères alphanumériques attendus.");
-        Redactor.RegisterSecret(key);
 
         var products = ctx.Settings.Office.Products;
         if (req.ProductIndex < 0 || req.ProductIndex >= products.Count) return ActionResult.Failed("Édition Office inconnue.");
         var product = products[req.ProductIndex];
+
+        // Clé : obligatoire pour les licences en volume, inutile pour Microsoft 365 et les éditions « Retail ».
+        string? key = null;
+        if (!string.IsNullOrWhiteSpace(req.Key))
+        {
+            key = OfficeRequest.NormalizeKey(req.Key);
+            if (key is null) return ActionResult.Failed("Clé invalide : 25 caractères alphanumériques attendus.");
+            Redactor.RegisterSecret(key);
+        }
+        if (product.KeyNeeded && key is null)
+            return ActionResult.Failed($"{product.Label} : une clé de licence est nécessaire pour cette édition.");
+        if (req.ActivateOnly && key is null)
+            return ActionResult.Failed("« Activer seulement » demande une clé de licence.");
 
         if (!req.ActivateOnly)
         {
@@ -258,6 +268,14 @@ public static class PreparationActions
         else
         {
             ctx.Info("Office déjà installé : activation seule.");
+        }
+
+        if (key is null)
+        {
+            var how = product.IsSubscription
+                ? "ouvrez Word et connectez-vous avec le compte Microsoft qui porte l'abonnement du client."
+                : "ouvrez Word et connectez-vous avec le compte Microsoft du client (ou saisissez la clé de la carte d'achat quand Word la demande).";
+            return ActionResult.Ok($"{product.Label} installé. Pour l'activer : {how}");
         }
 
         ctx.Step("Installation de la clé et activation (la clé n'est jamais journalisée)");

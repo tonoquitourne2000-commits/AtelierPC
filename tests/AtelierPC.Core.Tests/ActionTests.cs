@@ -182,7 +182,7 @@ public static class PreparationTests
     public static void OdtXml_NeverContainsKey_AndRejectsInjection()
     {
         var s = AppSettings.CreateDefault();
-        var xml = PreparationActions.BuildOdtXml(s.Office, s.Office.Products[0]);
+        var xml = PreparationActions.BuildOdtXml(s.Office, s.Office.Products.First(p => p.ProductId == "ProPlus2024Volume"));
         Assert.Contains("ProPlus2024Volume", xml);
         Assert.Contains("PerpetualVL2024", xml);
         Assert.DoesNotContain("PIDKEY", xml);

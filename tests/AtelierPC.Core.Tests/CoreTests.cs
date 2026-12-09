@@ -120,7 +120,7 @@ public static class ConfigTests
         s.Normalize();
         Assert.Equal("64", s.Office.Architecture);
         Assert.Equal("fr-fr", s.Office.Language);
-        Assert.Equal(2, s.Office.Products.Count);
+        Assert.Equal(AppSettings.DefaultOfficeProducts().Count, s.Office.Products.Count);
     }
 
     public static void WingetIds()
@@ -159,6 +159,10 @@ public static class ConfigTests
         Assert.Equal(3, r.Value.Software.Count);
         Assert.Equal("FH Informatique 54", r.Value.Brand.Company);
         Assert.True(r.Value.Office.Products.Count >= 2);
+        Assert.Equal(AppSettings.CurrentVersion, r.Value.Version);
+        Assert.False(r.Value.Migrate());
+        Assert.Equal("O365HomePremRetail", r.Value.Office.Products[0].ProductId);
+        Assert.Equal("26H2", r.Value.Windows.TargetVersion);
     }
 
     public static void Preferences_Normalize()

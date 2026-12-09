@@ -1,0 +1,20 @@
+smartmontools 7.5 - Redistribution sous licence GNU GPL version 2
+=================================================================
+
+Ce dossier contient, SANS MODIFICATION, l'exécutable officiel 64 bits smartctl.exe
+de smartmontools 7.5 (révision SVN 5714, publiée le 30/04/2025) et sa base drivedb.h.
+
+smartmontools est un logiciel libre distribué sous licence GNU GPL version 2
+(texte complet : COPYING.txt). La licence d'AtelierPC ne s'applique PAS à smartmontools.
+AtelierPC lance smartctl.exe comme un programme séparé et lit sa sortie JSON ;
+il n'intègre ni ne modifie aucun code de smartmontools.
+
+Code source correspondant (GPL v2, article 3)
+---------------------------------------------
+Archive source officielle de cette version exacte :
+  https://github.com/smartmontools/smartmontools/releases/download/RELEASE_7_5/smartmontools-7.5.tar.gz
+Page de la version :
+  https://github.com/smartmontools/smartmontools/releases/tag/RELEASE_7_5
+
+FH Informatique 54 fournira également une copie de ce code source sur simple demande,
+pendant au moins trois ans à compter de la distribution de cette copie de smartctl.exe.

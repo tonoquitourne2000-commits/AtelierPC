@@ -70,6 +70,26 @@ public sealed class OfficeProduct
     public string Label { get; set; } = string.Empty;
     public string ProductId { get; set; } = string.Empty;
     public string Channel { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Clé de licence obligatoire. Non renseigné : déduit de l'identifiant
+    /// (les éditions « …Volume » demandent une clé ; Microsoft 365 et les éditions
+    /// « …Retail » s'activent avec le compte Microsoft du client).
+    /// </summary>
+    public bool? RequiresKey { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool KeyNeeded => RequiresKey ?? ProductId.EndsWith("Volume", StringComparison.OrdinalIgnoreCase);
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsSubscription => ProductId.StartsWith("O365", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>Réglages de la mise à niveau de Windows.</summary>
+public sealed class WindowsSettings
+{
+    /// <summary>Version de Windows 11 visée par « Mettre à niveau » (ex. « 26H2 »).</summary>
+    public string TargetVersion { get; set; } = "26H2";
 }
 
 public sealed class OfficeSettings
@@ -89,26 +109,55 @@ public sealed class BrandSettings
 /// <summary>Contenu de config/settings.json, commun à tous les techniciens.</summary>
 public sealed class AppSettings
 {
+    /// <summary>Version du format du fichier (2 = AtelierPC 2.0).</summary>
+    public int Version { get; set; }
     public BrandSettings Brand { get; set; } = new();
     public List<SoftwareItem> Software { get; set; } = new();
     public OfficeSettings Office { get; set; } = new();
+    public WindowsSettings Windows { get; set; } = new();
+
+    public const int CurrentVersion = 2;
+
+    /// <summary>Éditions Office proposées par défaut (Microsoft 365 Personnel en premier).</summary>
+    public static List<OfficeProduct> DefaultOfficeProducts() => new()
+    {
+        new OfficeProduct { Label = "Microsoft 365 Personnel / Famille (abonnement, activation par compte Microsoft)", ProductId = "O365HomePremRetail", Channel = "Current", RequiresKey = false },
+        new OfficeProduct { Label = "Microsoft 365 Business Standard / Apps for business (abonnement professionnel)", ProductId = "O365BusinessRetail", Channel = "Current", RequiresKey = false },
+        new OfficeProduct { Label = "Office Famille 2024 (achat unique, activation par compte Microsoft)", ProductId = "Home2024Retail", Channel = "Current", RequiresKey = false },
+        new OfficeProduct { Label = "Office Famille et Petite Entreprise 2024 (achat unique, activation par compte Microsoft)", ProductId = "HomeBusiness2024Retail", Channel = "Current", RequiresKey = false },
+        new OfficeProduct { Label = "Office LTSC Professionnel Plus 2024 (licence en volume, clé requise)", ProductId = "ProPlus2024Volume", Channel = "PerpetualVL2024", RequiresKey = true },
+        new OfficeProduct { Label = "Office LTSC Standard 2024 (licence en volume, clé requise)", ProductId = "Standard2024Volume", Channel = "PerpetualVL2024", RequiresKey = true },
+    };
+
+    /// <summary>
+    /// Met à jour un fichier d'une version précédente d'AtelierPC.
+    /// Renvoie vrai si le contenu a changé (le fichier doit alors être réenregistré).
+    /// </summary>
+    public bool Migrate()
+    {
+        if (Version >= CurrentVersion) return false;
+        Office ??= new OfficeSettings();
+        Office.Products ??= new List<OfficeProduct>();
+        // V1 → V2 : ajout de Microsoft 365 et d'Office 2024 en tête de liste.
+        var missing = DefaultOfficeProducts()
+            .Where(d => d.KeyNeeded == false && !Office.Products.Any(p => string.Equals(p?.ProductId, d.ProductId, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        Office.Products.InsertRange(0, missing);
+        Windows ??= new WindowsSettings();
+        Version = CurrentVersion;
+        return true;
+    }
 
     public static AppSettings CreateDefault() => new()
     {
+        Version = CurrentVersion,
         Software =
         {
             new SoftwareItem { Name = "Mozilla Firefox", WingetId = "Mozilla.Firefox" },
             new SoftwareItem { Name = "VLC media player", WingetId = "VideoLAN.VLC" },
             new SoftwareItem { Name = "7-Zip", WingetId = "7zip.7zip" },
         },
-        Office = new OfficeSettings
-        {
-            Products =
-            {
-                new OfficeProduct { Label = "Office LTSC Professionnel Plus 2024 (volume)", ProductId = "ProPlus2024Volume", Channel = "PerpetualVL2024" },
-                new OfficeProduct { Label = "Office LTSC Standard 2024 (volume)", ProductId = "Standard2024Volume", Channel = "PerpetualVL2024" },
-            },
-        },
+        Office = new OfficeSettings { Products = DefaultOfficeProducts() },
     };
 
     /// <summary>Corrige les valeurs manquantes ou invalides après lecture.</summary>
@@ -135,6 +184,8 @@ public sealed class AppSettings
         if (Office.Architecture is not ("32" or "64")) { Office.Architecture = "64"; problems.Add("Architecture Office invalide : 64 bits utilisé."); }
         if (!IsSafeToken(Office.Language)) { Office.Language = "fr-fr"; problems.Add("Langue Office invalide : fr-fr utilisé."); }
         if (string.IsNullOrWhiteSpace(Office.SetupPath)) Office.SetupPath = @"OfficeODT\setup.exe";
+        Windows ??= new WindowsSettings();
+        if (!IsWindowsVersion(Windows.TargetVersion)) { Windows.TargetVersion = "26H2"; problems.Add("Version de Windows visée invalide : 26H2 utilisée."); }
         if (string.IsNullOrWhiteSpace(Brand.AppName)) Brand.AppName = "AtelierPC";
         Brand.Company ??= string.Empty;
         return problems;
@@ -143,6 +194,10 @@ public sealed class AppSettings
     /// <summary>Identifiant winget : lettres, chiffres, points, tirets, signes plus et soulignés.</summary>
     public static bool IsValidWingetId(string? id) =>
         !string.IsNullOrWhiteSpace(id) && id.Length <= 128 && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_' or '+');
+
+    /// <summary>Version de Windows au format « 26H2 ».</summary>
+    public static bool IsWindowsVersion(string? v) =>
+        v is { Length: 4 } && char.IsAsciiDigit(v[0]) && char.IsAsciiDigit(v[1]) && (v[2] is 'H' or 'h') && v[3] is '1' or '2';
 
     /// <summary>Valeur insérée dans un fichier XML ODT : uniquement des caractères sûrs.</summary>
     public static bool IsSafeToken(string? s) =>

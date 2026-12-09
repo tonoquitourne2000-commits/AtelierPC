@@ -72,6 +72,8 @@ public sealed class DiskInfo
     public string? FriendlyName { get; set; }
     public string? BusType { get; set; }
     public double SizeGb { get; set; }
+    public long SizeBytes { get; set; }
+    public string? SerialNumber { get; set; }
     public string? PartitionStyle { get; set; }
     public bool IsOffline { get; set; }
     public bool IsReadOnly { get; set; }

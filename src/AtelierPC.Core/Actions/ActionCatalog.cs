@@ -7,9 +7,14 @@ public static class ActionCatalog
 {
     public static IReadOnlyList<ActionDefinition> CreateAll() =>
         PreparationActions.Create()
+            .Concat(UpgradeActions.Create())
             .Concat(MaintenanceActions.Create())
+            .Concat(OptimizationActions.Create())
+            .Concat(Diagnostics.PcDiagnosticActions.Create())
             .Concat(DiagnosticActions.Create())
+            .Concat(Disks.DiskActions.Create())
             .Concat(RecoveryActions.Create())
+            .Concat(Bench.BenchActions.Create())
             .Concat(PersonalizationActions.Create())
             .ToList();
 

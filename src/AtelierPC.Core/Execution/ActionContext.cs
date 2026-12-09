@@ -11,6 +11,15 @@ public sealed class ActionInputs
     public IReadOnlyList<SoftwareItem>? Software { get; init; }
     public OfficeRequest? Office { get; init; }
     public int? DiskNumber { get; init; }
+    /// <summary>Sauvetage de données : dossier à copier.</summary>
+    public string? SourceFolder { get; init; }
+    /// <summary>Sauvetage de données : dossier qui reçoit la copie.</summary>
+    public string? DestinationFolder { get; init; }
+    /// <summary>Programme au démarrage à activer ou désactiver.</summary>
+    public Diagnostics.StartupItem? StartupItem { get; init; }
+    /// <summary>Températures lues par les capteurs de l'interface (°C), pour le diagnostic et la note.</summary>
+    public double? CpuTemperatureC { get; init; }
+    public double? GpuTemperatureC { get; init; }
 }
 
 /// <summary>
@@ -21,7 +30,8 @@ public sealed class OfficeRequest
 {
     public required int ProductIndex { get; init; }
     public required bool ActivateOnly { get; init; }
-    public required string Key { get; init; }
+    /// <summary>Clé de licence, uniquement pour les éditions qui en demandent une (null sinon).</summary>
+    public string? Key { get; init; }
 
     /// <summary>Normalise et vérifie le format : 25 caractères alphanumériques.</summary>
     public static string? NormalizeKey(string? raw)

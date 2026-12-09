@@ -12,6 +12,7 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>AtelierPC.Core</RootNamespace>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 

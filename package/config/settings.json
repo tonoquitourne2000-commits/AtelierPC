@@ -1,4 +1,5 @@
 {
+  "version": 2,
   "brand": {
     "appName": "AtelierPC",
     "company": "FH Informatique 54"
@@ -26,15 +27,44 @@
     "language": "fr-fr",
     "products": [
       {
-        "label": "Office LTSC Professionnel Plus 2024 (volume)",
-        "productId": "ProPlus2024Volume",
-        "channel": "PerpetualVL2024"
+        "label": "Microsoft 365 Personnel / Famille (abonnement, activation par compte Microsoft)",
+        "productId": "O365HomePremRetail",
+        "channel": "Current",
+        "requiresKey": false
       },
       {
-        "label": "Office LTSC Standard 2024 (volume)",
+        "label": "Microsoft 365 Business Standard / Apps for business (abonnement professionnel)",
+        "productId": "O365BusinessRetail",
+        "channel": "Current",
+        "requiresKey": false
+      },
+      {
+        "label": "Office Famille 2024 (achat unique, activation par compte Microsoft)",
+        "productId": "Home2024Retail",
+        "channel": "Current",
+        "requiresKey": false
+      },
+      {
+        "label": "Office Famille et Petite Entreprise 2024 (achat unique, activation par compte Microsoft)",
+        "productId": "HomeBusiness2024Retail",
+        "channel": "Current",
+        "requiresKey": false
+      },
+      {
+        "label": "Office LTSC Professionnel Plus 2024 (licence en volume, clé requise)",
+        "productId": "ProPlus2024Volume",
+        "channel": "PerpetualVL2024",
+        "requiresKey": true
+      },
+      {
+        "label": "Office LTSC Standard 2024 (licence en volume, clé requise)",
         "productId": "Standard2024Volume",
-        "channel": "PerpetualVL2024"
+        "channel": "PerpetualVL2024",
+        "requiresKey": true
       }
     ]
+  },
+  "windows": {
+    "targetVersion": "26H2"
   }
 }
