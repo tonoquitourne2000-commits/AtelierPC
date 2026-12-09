@@ -1,7 +1,11 @@
 # AtelierPC
 
-Outil du technicien **FH Informatique 54** : préparation de poste, maintenance, diagnostic,
-récupération de données et personnalisation de Windows 10 / 11, depuis une clé USB.
+Outil du technicien **FH Informatique 54** : préparation de poste, maintenance, diagnostic complet et note du PC,
+capteurs et tests de performances, récupération de données et personnalisation de Windows 10 / 11, depuis une clé USB.
+
+**Version 2** : Office Microsoft 365 sans clé, mise à niveau de Windows (ex. 23H2 → 26H2), diagnostic complet façon UserDiag,
+note du PC sur 100, Matériel et capteurs, Tests et benchmarks (processeur, mémoire, disque, carte graphique),
+santé SMART et analyses de surface en lecture seule, sauvetage de données, programmes au démarrage.
 
 AtelierPC remplace et fusionne quatre anciens outils : le kit USB PowerShell, le script
 « Maintenance V10 », `FH_Maintenance_Windows.exe` et `Menu_Clic_Droit_FH_Informatique_54.exe`.
@@ -16,13 +20,17 @@ AtelierPC remplace et fusionne quatre anciens outils : le kit USB PowerShell, le
 3. Décompressez le contenu à la racine de la clé (ou dans un dossier de la clé).
 4. Pour Office : copiez `setup.exe` (Office Deployment Tool, Centre de téléchargement Microsoft)
    dans le dossier `OfficeODT` de la clé. Celui de votre ancien kit convient.
+5. Mise à jour depuis la version 1 : remplacez `AtelierPC.exe` et ajoutez le dossier `Outils` ;
+   gardez vos dossiers `config`, `Journaux`, `Rapports` et `Etat` (le fichier `settings.json` est complété automatiquement).
 
 La clé contient alors :
 
 ```
 AtelierPC.exe          l'application (un seul fichier, rien à installer)
-config\settings.json   catalogue de logiciels et éditions Office
+config\settings.json   catalogue de logiciels, éditions Office, version de Windows visée
 OfficeODT\setup.exe    à ajouter vous-même (Office)
+Outils\smartmontools\  smartctl.exe (santé SMART des disques, fourni)
+Outils\PawnIO\         facultatif : PawnIO_setup.exe (températures du processeur)
 Journaux\  Rapports\  Etat\
 ```
 

@@ -151,6 +151,8 @@ public static class SmartTests
         Assert.Equal(1, DiskMatcher.Match(hdd, disks)!.Number);
         // NVMe : Windows donne un identifiant EUI et non le n° de série → repli sur /dev/sda = disque 0.
         Assert.Equal(0, DiskMatcher.Match(SmartParser.ParseReport(SmartSamples.Nvme, 0)!, disks)!.Number);
+        // Nom de périphérique inconnu (/dev/nvme0) : repli sur le modèle et la capacité.
+        Assert.Equal(0, DiskMatcher.Match(SmartParser.ParseReport(SmartSamples.Nvme.Replace("/dev/sda", "/dev/nvme0"), 0)!, disks)!.Number);
     }
 
     public static async Task SmartAction_WritesReportAndSummary()

@@ -27,9 +27,11 @@ function Get-ApprovedPath($loc) {
 }
 
 function Test-Enabled($loc, $valueName) {
+    # GetValue et non Get-ItemProperty -Name, qui interprète [ ] * ? comme des jokers.
     try {
-        $bytes = (Get-ItemProperty -LiteralPath (Get-ApprovedPath $loc) -Name $valueName -ErrorAction Stop).$valueName
-        if ($bytes -and $bytes.Length -gt 0) { return (($bytes[0] -band 1) -eq 0) }
+        $key = Get-Item -LiteralPath (Get-ApprovedPath $loc) -ErrorAction Stop
+        $bytes = $key.GetValue($valueName)
+        if ($bytes -is [byte[]] -and $bytes.Length -gt 0) { return (($bytes[0] -band 1) -eq 0) }
     } catch { }
     return $true
 }

@@ -3,7 +3,7 @@
 ## 1. Tests automatiques de la logique — effectués
 
 Commande : `dotnet run --project tests/AtelierPC.Core.Tests -c Release`
-Résultat du 04/12/2026 : **100 réussis, 0 échec** sous Linux et sous Windows (GitHub Actions). Ils sont relancés à chaque compilation.
+Résultat du 09/12/2026 (version 2) : **146 réussis, 0 échec** sous Linux et sous Windows (GitHub Actions). Ils sont relancés à chaque compilation.
 
 | Domaine | Tests | Ce qui est vérifié |
 |---|---:|---|
@@ -22,6 +22,14 @@ Résultat du 04/12/2026 : **100 réussis, 0 échec** sous Linux et sous Windows 
 | Simulation | 2 | Diagnostic en simulation non marqué « simulé » (il a réellement eu lieu) ; mode labo en simulation : aucune commande, aucun état sauvegardé |
 | Ressources de l'interface | 3 | Aucune clé de ressource en double entre dictionnaires, thèmes sombre et clair complets, aucune couleur qui pointe vers un style (cause du plantage du 04/12) |
 | Diagnostic | 3 | Clés BitLocker renvoyées mais **jamais journalisées** ; rapport exécuté même en simulation ; rapport énergie avec anomalies = avertissement |
+| **V2 – SMART** | 9 | Sortie JSON de smartctl (SATA, NVMe, SSD SATA, sans données) ; disques non ouvrables ignorés ; règles Bon / Prudence / Mauvais ; durée de vie et volume écrit ; association aux disques Windows (n° de série avec espaces, nom /dev/sdX, modèle + capacité) ; rapport HTML et résumé ; **smartctl toujours en lecture seule, sans aucune option d'écriture** ; repli sans smartctl |
+| **V2 – Analyse de surface** | 5 | Plan d'échantillonnage (début, fin, régulier, aligné) ; zones illisibles comptées sans arrêt ; annulation ; arrêt après 64 erreurs ; action complète avec rapport |
+| **V2 – Sauvetage** | 2 | Refus sur le même lecteur et si la source n'existe pas ; options Robocopy sans aucune suppression (/MIR, /PURGE, /MOV interdits) ; codes de sortie |
+| **V2 – Tests de performances** | 5 | Processeur, mémoire, disque (fichier supprimé), annulation, conservation des résultats, refus sur disque système en mauvais état, simulation |
+| **V2 – Note et diagnostic complet** | 8 | PC sain = Excellent ; catégorie sans mesure retirée ; disque en mauvais état → note plafonnée ; recommandations d'un vieux PC ; tests pris en compte ; points de contrôle ; diagnostic complet avec rapport et note enregistrée ; clé du BIOS affichée mais **jamais journalisée** |
+| **V2 – Mise à niveau Windows** | 5 | Versions (23H2, 26H2…) et chemins ; blocages (TPM, UEFI, processeur selon Windows) ; **PC incompatible refusé sans toucher au Registre** ; stratégie cible écrite puis Windows Update ; aucune clé de contournement ; retrait de la cible ; PC déjà à jour |
+| **V2 – Programmes au démarrage, optimisation, Office** | 9 | Emplacements inconnus refusés ; arguments exacts ; optimisation refusée en mode labo et sur disque dur usé ; Microsoft 365 installé **sans clé** ; édition en volume toujours avec clé ; migration d'un `settings.json` 1.x ; catalogue complet |
+| Ressources de l'interface (V2) | 2 | Toute ressource utilisée dans un XAML existe ; tous les XAML sont des XML valides |
 
 ## 2. Vérifications statiques — effectuées
 
@@ -32,7 +40,9 @@ Résultat du 04/12/2026 : **100 réussis, 0 échec** sous Linux et sous Windows 
 | Tous les noms de propriétés utilisés dans les liaisons XAML existent dans les modèles de vue | OK |
 | Code C# de l'interface compilé contre une reproduction des types WPF + code généré depuis le XAML | OK, 1 erreur trouvée et corrigée (`using System.IO` manquant) |
 | Compilation réelle de l'exécutable WPF (GitHub, Windows) | OK, **0 avertissement** ; AtelierPC.exe autonome de 59,7 Mo |
-| Syntaxe des 11 scripts sous Windows PowerShell 5.1 + PSScriptAnalyzer (erreurs) | OK (GitHub, à chaque compilation) |
+| Syntaxe des 15 scripts sous Windows PowerShell 5.1 + PSScriptAnalyzer (erreurs) | OK (GitHub, à chaque compilation) |
+| Version 2 : compilation de l'exécutable avec LibreHardwareMonitor et Vortice (DirectX) | OK ; AtelierPC.exe de 62,4 Mo ; `smartctl.exe` présent dans le zip (vérifié par la compilation) |
+| Version 2 : liaisons XAML des nouvelles pages vers les modèles de vue | OK (0 propriété inconnue) |
 
 ## 3. Tests à dérouler sur une machine virtuelle Windows — à faire
 
@@ -88,3 +98,20 @@ Cochez et notez toute anomalie (le journal du jour est dans `Journaux\`).
 
 ### Clé protégée en écriture
 - [ ] Clé verrouillée (ou dossier en lecture seule) : avertissement à l'accueil, journaux dans `%TEMP%\AtelierPC`.
+
+### Version 2 (à dérouler sur un vrai PC, de préférence avec un disque dur et un SSD)
+- [ ] Au lancement sur une clé 1.x : `config\settings.json` mis à jour (Microsoft 365 en premier), aucun avertissement.
+- [ ] Office : Microsoft 365 Personnel sélectionné par défaut, **aucun champ de clé** ; édition LTSC → champ de clé affiché et obligatoire.
+- [ ] Préparation › Compatibilité et version de Windows : fenêtre de résultats cohérente (TPM, démarrage sécurisé, UEFI…).
+- [ ] Préparation › Mettre à niveau Windows sur une VM Windows 11 23H2 : la cible apparaît (état « Cible : Windows 11 26H2 »),
+      Windows Update propose la mise à niveau ; puis « Retirer la cible » rétablit l'état d'origine.
+- [ ] Diagnostic complet : résultats classés, note calculée, rapport HTML lisible et imprimable.
+- [ ] Note du PC : jauge, détail, recommandations ; avant/après les tests de performances.
+- [ ] Matériel et capteurs : valeurs qui bougent chaque seconde ; sans PawnIO, bandeau et proposition d'installation (confirmation demandée).
+- [ ] Tests : processeur, mémoire, disque, carte graphique ; test de charge 1 min (température suivie, arrêt possible).
+- [ ] Récupération › Lire les données SMART : SATA, NVMe, disque en boîtier USB ; pastille SMART sur chaque disque.
+- [ ] Analyse de surface rapide puis complète sur un petit disque ; arrêt en cours ; rapport. Vérifier qu'aucune écriture n'a lieu
+      (disque en lecture seule via le mode labo : l'analyse doit fonctionner quand même).
+- [ ] Sauvetage : copie d'un dossier vers un autre disque ; refus vers le même lecteur ; journal Robocopy dans Rapports.
+- [ ] Maintenance : programmes au démarrage (désactiver / réactiver, vérifier dans le Gestionnaire des tâches), démarrage rapide,
+      hibernation, optimisation du lecteur système (refusée en mode labo).

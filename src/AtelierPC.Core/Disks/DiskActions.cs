@@ -66,6 +66,14 @@ public static partial class DiskMatcher
         }
         if (NumberFromDeviceName(r.DeviceName) is int n && disks.FirstOrDefault(d => d.Number == n) is { } byNumber)
             return byNumber;
+        // Dernier recours : même modèle et même capacité, s'il n'y a qu'un seul candidat.
+        var model = NormalizeSerial(r.Model);
+        if (model.Length >= 4 && r.CapacityBytes > 0)
+        {
+            var candidates = disks.Where(d => NormalizeSerial(d.FriendlyName).Contains(model, StringComparison.Ordinal)
+                                              && d.SizeBytes > 0 && Math.Abs(d.SizeBytes - r.CapacityBytes) <= r.CapacityBytes / 100).ToList();
+            if (candidates.Count == 1) return candidates[0];
+        }
         return null;
     }
 }

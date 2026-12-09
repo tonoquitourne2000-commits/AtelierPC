@@ -7,7 +7,7 @@
 | Langage / interface | C# 14, .NET 10, WPF |
 | Livrable | `AtelierPC.exe` unique, autonome (self-contained, single-file, compressé), Windows x64 |
 | Droits | Manifeste `requireAdministrator` : une invite UAC au lancement |
-| Dépendances externes | Aucune bibliothèque NuGet. Outils Windows intégrés (dism, sfc, diskpart, fsutil, powercfg, reg, bcdedit, manage-bde, net, sc) et Windows PowerShell 5.1 pour les scripts |
+| Dépendances externes | Cœur sans NuGet. Interface : **LibreHardwareMonitorLib 0.9.6** (capteurs, MPL-2.0), **Vortice.Direct3D11 / D3DCompiler 3.8.3** (test de la carte graphique, MIT). Outils Windows intégrés (dism, sfc, diskpart, fsutil, powercfg, reg, bcdedit, manage-bde, net, sc, robocopy, defrag) et Windows PowerShell 5.1 pour les scripts. **smartctl 7.5** (GPL v2) livré à côté de l'exécutable dans `Outils\smartmontools\`, lancé comme un programme séparé |
 | Compilation | GitHub Actions (`.github/workflows/build.yml`), runner Windows |
 
 ```
@@ -20,16 +20,20 @@ AtelierPC.sln
 │  ├─ State/                  sauvegarde / restauration des états (mode labo, performances)
 │  ├─ Parsing/                analyse des sorties Windows (indépendante de la langue), protocole des scripts
 │  ├─ Info/                   fiche du poste, disques, clés BitLocker (modèles JSON)
-│  ├─ Actions/                catalogue des actions, par page
+│  ├─ Actions/                catalogue des actions, par page (dont UpgradeActions, OptimizationActions)
+│  ├─ Disks/                  SMART (analyse JSON de smartctl, évaluation), analyse de surface, actions disques et sauvetage
+│  ├─ Bench/                  tests processeur, mémoire, disque ; résultats par PC
+│  ├─ Diagnostics/            diagnostic complet, points de contrôle, note du PC, programmes au démarrage
+│  ├─ Reports/                rapports HTML autonomes (échappement, styles intégrés)
 │  └─ Scripts/*.ps1           scripts PowerShell embarqués dans l'exécutable
 ├─ src/AtelierPC/             interface WPF (MVVM)
 │  ├─ Themes/                 Dark.xaml, Light.xaml (couleurs), Controls.xaml (styles), Templates.xaml (cartes)
 │  ├─ Views/                  pages
 │  ├─ Dialogs/                confirmation, Office, technicien, clés BitLocker
 │  ├─ ViewModels/             MainViewModel (navigation, exécution), modèles de pages, cartes
-│  └─ Services/               services partagés, thème
+│  └─ Services/               services partagés, thème, capteurs (SensorService), test DirectX (GpuBenchmark)
 ├─ tests/AtelierPC.Core.Tests/  tests de la logique (exécuteur intégré, sans NuGet)
-└─ package/                   fichiers copiés sur la clé (LISEZMOI, settings.json par défaut)
+└─ package/                   fichiers copiés sur la clé (LISEZMOI, settings.json par défaut, Outils\ : smartctl, PawnIO)
 ```
 
 ## Le principe : une fiche par action
@@ -146,3 +150,46 @@ Ils dialoguent avec l'application par lignes préfixées :
 Le projet de tests n'utilise aucun paquet NuGet : un petit exécuteur découvre les méthodes publiques statiques des classes `…Tests`.
 Les actions sont testées avec un faux lanceur de processus (`FakeProcessRunner`) qui enregistre chaque commande
 et renvoie des sorties réelles de Windows en français.
+
+## Version 2 : points techniques
+
+### SMART
+`SmartService` lance `smartctl --scan-open -j` puis `smartctl -j -a -d <type> <disque>` pour chaque disque, toujours en
+`ReadOnly` (jamais d'option `-s`, `-t`, `-o` : vérifié par un test). `SmartParser` lit le JSON (attributs ATA, journal NVMe,
+code de sortie en masque de bits) ; `SmartEvaluator` applique des règles proches de CrystalDiskInfo. `DiskMatcher` associe chaque
+disque au numéro Windows (n° de série, `/dev/sdX` = disque X, puis modèle et capacité). Le résumé est conservé dans `Etat\<PC>_disques.json`.
+
+### Analyse de surface
+`PhysicalDiskReader` ouvre `\\.\PhysicalDriveN` avec `FileAccess.Read` uniquement : le système refuse toute écriture par ce handle.
+`SurfaceScanner` lit des blocs de 1 Mo alignés (plan rapide : 64 premiers et derniers Mo + 2 048 échantillons répartis ; plan complet :
+toute la surface), chronomètre chaque bloc, note les erreurs sans relire, s'arrête après 64 erreurs. Le lecteur est une interface
+(`IBlockReader`) : les tests utilisent un disque simulé en mémoire.
+
+### Tests de performances
+- Processeur : unité de travail mixte (fractale en flottants + xorshift en entiers), mesurée sur 1 fil puis sur tous les fils.
+- Mémoire : copie de 128 Mo (débit) et parcours d'une permutation aléatoire de 64 Mo (latence, chaque lecture dépend de la précédente).
+- Disque : fichier temporaire de 1 Go ouvert avec `FILE_FLAG_NO_BUFFERING` + `WriteThrough`, tampons alignés sur 4 Ko ;
+  32 handles et 32 fils dédiés pour la lecture à 32 requêtes (un même handle synchrone sérialiserait les lectures).
+- Carte graphique : shader de calcul HLSL compilé à l'exécution (`cs_5_0`), 8 multiplications-additions vectorielles par tour ;
+  durée d'un passage calibrée à ~60 ms (bien sous le délai de 2 s de réinitialisation du pilote) ; synchronisation par lecture
+  d'un petit tampon de transfert. Choix de la carte ayant le plus de mémoire dédiée.
+
+### Note du PC
+`PcScoreCalculator.Compute` (pur, testé) combine les données de `FullDiagnostic.ps1`, le résumé SMART, les derniers tests et la
+température processeur. Barème : Performances 30, Stockage 20, Windows 20, Sécurité 15, Batterie et températures 15 ;
+une catégorie non mesurable est retirée du total ; un disque en mauvais état plafonne la note à 45.
+
+### Mise à niveau de Windows
+Valeurs `ProductVersion`, `TargetReleaseVersion`, `TargetReleaseVersionInfo` sous `HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate`
+(stratégie documentée par Microsoft), sauvegardées avant modification dans `Etat\<PC>_windows_cible.json` et restaurées par
+« Retirer la cible ». Aucune valeur de contournement (`AllowUpgradesWithUnsupportedTPMOrCPU`, `LabConfig`) n'est jamais écrite (vérifié par un test).
+
+### Capteurs
+`SensorService` ouvre `LibreHardwareMonitor.Hardware.Computer` (processeur, cartes graphiques, mémoire, carte mère, batterie ;
+pas les disques, lus par smartctl), relevé toutes les secondes uniquement quand la page est affichée, et une fois avant le diagnostic
+complet. L'accès bas niveau au processeur passe par le pilote PawnIO, détecté par sa clé de service ; jamais installé sans confirmation.
+
+### Migration des réglages
+`AppSettings.Version` (2). Au démarrage, un fichier 1.x est complété (`Migrate`) puis réenregistré : Microsoft 365 et les éditions
+2024 sans clé sont ajoutés en tête, `windows.targetVersion` = 26H2. `OfficeProduct.RequiresKey` (facultatif) : sans valeur, une
+édition dont l'identifiant finit par `Volume` demande une clé.
