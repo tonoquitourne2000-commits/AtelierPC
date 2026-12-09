@@ -16,6 +16,11 @@
         <DataTemplate DataType="{x:Type vm:RecoveryViewModel}"><v:RecoveryView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:LogsViewModel}"><v:LogsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:MaintenanceViewModel}"><v:MaintenanceView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DiagnosticViewModel}"><v:DiagnosticView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ScoreViewModel}"><v:ScoreView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SensorsViewModel}"><v:SensorsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:TestsViewModel}"><v:TestsView /></DataTemplate>
     </Window.Resources>
 
     <Grid>
@@ -28,7 +33,7 @@
         <!-- ================= Barre latérale ================= -->
         <Border Grid.Column="0" Background="{StaticResource Sidebar.Bg}" BorderBrush="{StaticResource Sidebar.Border}" BorderThickness="0,0,1,0">
             <DockPanel Margin="14,18,14,14">
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,22">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,16">
                     <Image Source="/Assets/logo.png" Width="52" Height="52" RenderOptions.BitmapScalingMode="HighQuality" />
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock FontSize="19" FontWeight="Bold" Foreground="{StaticResource Sidebar.Bright}" FontFamily="{StaticResource Font.Display}">
@@ -55,7 +60,7 @@
                         </StackPanel>
                     </RadioButton>
 
-                    <Border Margin="0,14,0,0" Padding="12,10" CornerRadius="10" Background="#0A2147">
+                    <Border Margin="0,10,0,0" Padding="12,8" CornerRadius="10" Background="#0A2147">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Ghost}" Content="Changer" FontSize="12.5"
                                     Foreground="#7CCBFF" Command="{Binding ChangeTechnicianCommand}" VerticalAlignment="Center" />
@@ -69,7 +74,8 @@
                     <TextBlock Text="{Binding AppVersion}" FontSize="11" Foreground="{StaticResource Sidebar.Muted}" Margin="4,10,0,0" />
                 </StackPanel>
 
-                <!-- Navigation principale -->
+                <!-- Navigation principale (défile sur les petits écrans) -->
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,-6,0" Padding="0,0,6,0">
                 <StackPanel>
                     <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
                                  IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=accueil, Mode=TwoWay}">
@@ -100,6 +106,27 @@
                         </StackPanel>
                     </RadioButton>
                     <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
+                                 IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=note, Mode=TwoWay}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:IconView Data="{StaticResource Icon.Star}" Margin="0,0,12,0" />
+                            <TextBlock Text="Note du PC" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
+                                 IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=capteurs, Mode=TwoWay}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:IconView Data="{StaticResource Icon.Chip}" Margin="0,0,12,0" />
+                            <TextBlock Text="Matériel et capteurs" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
+                                 IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=tests, Mode=TwoWay}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:IconView Data="{StaticResource Icon.Gauge}" Margin="0,0,12,0" />
+                            <TextBlock Text="Tests et benchmarks" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
                                  IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=recuperation, Mode=TwoWay}">
                         <DockPanel>
                             <Border DockPanel.Dock="Right" Width="8" Height="8" CornerRadius="4" Background="#F28C28" Margin="10,0,0,0"
@@ -119,6 +146,7 @@
                         </StackPanel>
                     </RadioButton>
                 </StackPanel>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 

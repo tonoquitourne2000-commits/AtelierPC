@@ -50,6 +50,21 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
+            <!-- Note du PC -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Voir la note" Command="{Binding GoToScoreCommand}" VerticalAlignment="Center" />
+                    <c:IconView DockPanel.Dock="Left" Data="{StaticResource Icon.Star}" Foreground="{DynamicResource Accent}" Width="26" Height="26" Margin="0,0,14,0" VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,18,0">
+                        <TextBlock x:Name="ScoreValue" Text="{Binding ScoreValue}" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource Text.Primary}" FontFamily="{StaticResource Font.Display}" />
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ScoreGrade, StringFormat='Note du PC : {0}'}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+                        <TextBlock Text="{Binding ScoreDetail}" Style="{StaticResource Text.Muted}" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
             <!-- Préparation standard + dernières actions -->
             <Grid Margin="0,4,0,0">
                 <Grid.ColumnDefinitions>

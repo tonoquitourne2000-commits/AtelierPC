@@ -63,6 +63,9 @@ jobs:
           Copy-Item package/LISEZMOI.txt $root/
           Copy-Item package/config/settings.json $root/config/
           Copy-Item package/OfficeODT/LISEZMOI.txt $root/OfficeODT/
+          # Outils tiers livrés avec la clé (smartctl sous licence GPL, avec son avis de source)
+          Copy-Item package/Outils $root/ -Recurse
+          if (-not (Test-Path "$root/Outils/smartmontools/smartctl.exe")) { throw 'smartctl.exe manquant dans le paquet' }
           foreach ($d in 'Journaux', 'Rapports', 'Etat') { Set-Content -Path "$root/$d/.garder" -Value '' }
           $exe = Get-Item "$root/AtelierPC.exe"
           "Taille de AtelierPC.exe : {0:N1} Mo" -f ($exe.Length / 1MB)

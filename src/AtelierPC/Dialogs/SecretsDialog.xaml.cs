@@ -6,14 +6,19 @@ using AtelierPC.Services;
 
 namespace AtelierPC.Dialogs;
 
-/// <summary>Affichage des clés de récupération BitLocker, à l'écran uniquement.</summary>
+/// <summary>Affichage de clés (BitLocker, clé Windows du BIOS), à l'écran uniquement.</summary>
 public partial class SecretsDialog : Window
 {
     private readonly List<string> _copied = new();
 
-    public SecretsDialog(IReadOnlyList<RecoveryKeyInfo> keys)
+    public SecretsDialog(IReadOnlyList<RecoveryKeyInfo> keys, string? title = null)
     {
         InitializeComponent();
+        if (title is not null)
+        {
+            Title = title;
+            Heading.Text = title;
+        }
         ThemeService.Attach(this);
         foreach (var k in keys) KeyList.Items.Add(BuildRow(k));
         Closed += (_, _) => ClearClipboardIfOurs();
@@ -29,7 +34,9 @@ public partial class SecretsDialog : Window
         var info = new StackPanel();
         info.Children.Add(new TextBlock
         {
-            Text = $"Lecteur {k.MountPoint}   ·   identifiant {k.KeyProtectorId}",
+            Text = k.MountPoint?.EndsWith(':') == true
+                ? $"Lecteur {k.MountPoint}   ·   identifiant {k.KeyProtectorId}"
+                : $"{k.MountPoint}   ·   {k.KeyProtectorId}",
             Style = (Style)FindResource("Text.Muted"),
         });
         info.Children.Add(new TextBlock

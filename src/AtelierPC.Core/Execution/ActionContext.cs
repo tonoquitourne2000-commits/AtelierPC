@@ -6,7 +6,7 @@ using AtelierPC.Core.Parsing;
 namespace AtelierPC.Core.Execution;
 
 /// <summary>Saisies collectées par l'interface avant l'exécution d'une action.</summary>
-public sealed class ActionInputs
+public sealed record ActionInputs
 {
     public IReadOnlyList<SoftwareItem>? Software { get; init; }
     public OfficeRequest? Office { get; init; }
@@ -20,6 +20,8 @@ public sealed class ActionInputs
     /// <summary>Températures lues par les capteurs de l'interface (°C), pour le diagnostic et la note.</summary>
     public double? CpuTemperatureC { get; init; }
     public double? GpuTemperatureC { get; init; }
+    /// <summary>Durée choisie pour un test de charge (minutes).</summary>
+    public int? DurationMinutes { get; init; }
 }
 
 /// <summary>

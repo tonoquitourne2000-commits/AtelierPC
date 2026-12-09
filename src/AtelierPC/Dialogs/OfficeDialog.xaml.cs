@@ -7,10 +7,11 @@ using AtelierPC.Services;
 
 namespace AtelierPC.Dialogs;
 
-/// <summary>Choix de l'édition Office et saisie masquée de la clé.</summary>
+/// <summary>Choix de l'édition Office ; saisie masquée de la clé uniquement pour les éditions qui en demandent une.</summary>
 public partial class OfficeDialog : Window
 {
     private readonly List<RadioButton> _choices = new();
+    private readonly OfficeSettings _office;
     private readonly string _setupPath;
     private bool _syncing;
 
@@ -22,6 +23,7 @@ public partial class OfficeDialog : Window
         InitializeComponent();
         ThemeService.Attach(this);
         _setupPath = setupPath;
+        _office = office;
 
         for (int i = 0; i < office.Products.Count; i++)
         {
@@ -33,6 +35,7 @@ public partial class OfficeDialog : Window
                 IsChecked = i == 0,
                 Tag = i,
             };
+            rb.Checked += (_, _) => UpdateKeyPanel();
             _choices.Add(rb);
             ProductList.Items.Add(rb);
         }
@@ -42,7 +45,8 @@ public partial class OfficeDialog : Window
             LaunchButton.IsEnabled = false;
         }
         UpdateOdtWarning();
-        Loaded += (_, _) => KeyBox.Focus();
+        UpdateKeyPanel();
+        Loaded += (_, _) => { if (KeyPanel.Visibility == Visibility.Visible) KeyBox.Focus(); };
         Closed += (_, _) => ClearKey();
     }
 
@@ -53,7 +57,35 @@ public partial class OfficeDialog : Window
         OdtWarningText.Text = $"Office Deployment Tool introuvable. Téléchargez-le sur le site de Microsoft et copiez setup.exe dans :\n{_setupPath}";
     }
 
-    private void OnActivateOnlyChanged(object sender, RoutedEventArgs e) => UpdateOdtWarning();
+    private OfficeProduct? Selected
+    {
+        get
+        {
+            var i = _choices.FindIndex(c => c.IsChecked == true);
+            return i >= 0 && i < _office.Products.Count ? _office.Products[i] : null;
+        }
+    }
+
+    /// <summary>Clé : obligatoire pour les licences en volume, facultative sinon (activation seule).</summary>
+    private void UpdateKeyPanel()
+    {
+        var p = Selected;
+        bool activateOnly = ActivateOnly.IsChecked == true;
+        bool keyNeeded = p?.KeyNeeded == true;
+        KeyPanel.Visibility = keyNeeded || activateOnly ? Visibility.Visible : Visibility.Collapsed;
+        KeyCaption.Text = keyNeeded ? "CLÉ DE LICENCE (25 CARACTÈRES)" : "CLÉ DE PRODUIT (25 CARACTÈRES), POUR UNE ACTIVATION PAR CLÉ";
+        AccountInfo.Visibility = keyNeeded ? Visibility.Collapsed : Visibility.Visible;
+        AccountInfoText.Text = p?.IsSubscription == true
+            ? "Aucune clé à saisir : après l'installation, ouvrez Word et connectez-vous avec le compte Microsoft qui porte l'abonnement du client."
+            : "Aucune clé à saisir : après l'installation, ouvrez Word et connectez-vous avec le compte Microsoft du client (ou saisissez la clé de la carte d'achat quand Word la demande).";
+        ErrorText.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnActivateOnlyChanged(object sender, RoutedEventArgs e)
+    {
+        UpdateOdtWarning();
+        if (_office is not null) UpdateKeyPanel();
+    }
 
     private void OnShowKeyChanged(object sender, RoutedEventArgs e)
     {
@@ -91,12 +123,22 @@ public partial class OfficeDialog : Window
 
     private void OnLaunch(object sender, RoutedEventArgs e)
     {
-        var key = OfficeRequest.NormalizeKey(CurrentKey());
-        if (key is null)
+        var product = Selected;
+        bool activateOnly = ActivateOnly.IsChecked == true;
+        bool keyRequired = product?.KeyNeeded == true || activateOnly;
+        var raw = KeyPanel.Visibility == Visibility.Visible ? CurrentKey() : string.Empty;
+        string? key = null;
+        if (!string.IsNullOrWhiteSpace(raw) || keyRequired)
         {
-            ErrorText.Text = "Format invalide : 25 lettres ou chiffres attendus (les tirets sont facultatifs).";
-            ErrorText.Visibility = Visibility.Visible;
-            return;
+            key = OfficeRequest.NormalizeKey(raw);
+            if (key is null)
+            {
+                ErrorText.Text = string.IsNullOrWhiteSpace(raw)
+                    ? "Cette édition demande une clé de licence."
+                    : "Format invalide : 25 lettres ou chiffres attendus (les tirets sont facultatifs).";
+                ErrorText.Visibility = Visibility.Visible;
+                return;
+            }
         }
         if (ActivateOnly.IsChecked != true && !File.Exists(_setupPath))
         {
@@ -105,7 +147,7 @@ public partial class OfficeDialog : Window
             return;
         }
         var index = _choices.FindIndex(c => c.IsChecked == true);
-        Request = new OfficeRequest { ProductIndex = Math.Max(0, index), ActivateOnly = ActivateOnly.IsChecked == true, Key = key };
+        Request = new OfficeRequest { ProductIndex = Math.Max(0, index), ActivateOnly = activateOnly, Key = key };
         DialogResult = true;
     }
 

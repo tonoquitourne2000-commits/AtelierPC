@@ -34,6 +34,10 @@
     <Geometry x:Key="Icon.Plus">M12 5 V19 M5 12 H19</Geometry>
     <Geometry x:Key="Icon.Copy">M9 9 H20 V20 H9 Z M5 15 H4 V4 H15 V5</Geometry>
     <Geometry x:Key="Icon.Stop">M7 7 H17 V17 H7 Z</Geometry>
+    <Geometry x:Key="Icon.Chip">M7 7 H17 V17 H7 Z M10 10 H14 V14 H10 Z M9.5 3 V7 M14.5 3 V7 M9.5 17 V21 M14.5 17 V21 M3 9.5 H7 M3 14.5 H7 M17 9.5 H21 M17 14.5 H21</Geometry>
+    <Geometry x:Key="Icon.Gauge">M4.5 18.5 A9 9 0 1 1 19.5 18.5 M12 14 L16.5 8.5 M12 14 A0.5 0.5 0 1 0 12.01 14</Geometry>
+    <Geometry x:Key="Icon.Star">M12 3 L14.6 9 L21 9.6 L16.2 13.8 L17.6 20.2 L12 16.9 L6.4 20.2 L7.8 13.8 L3 9.6 L9.4 9 Z</Geometry>
+    <Geometry x:Key="Icon.Shield">M12 3 L20 6 V12 C20 16.5 16.5 19.8 12 21 C7.5 19.8 4 16.5 4 12 V6 Z M8.5 12 L11 14.5 L15.5 9.5</Geometry>
     <Geometry x:Key="Icon.Info">M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 Z M12 11 V16 M12 8 V8.01</Geometry>
 
     <Style TargetType="{x:Type c:IconView}">
@@ -236,7 +240,7 @@
         <Setter Property="Foreground" Value="{StaticResource Sidebar.Text}" />
         <Setter Property="FontSize" Value="14" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Margin" Value="0,2" />
+        <Setter Property="Margin" Value="0,1" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -245,7 +249,7 @@
                         <Grid>
                             <Border x:Name="Marker" Width="3" HorizontalAlignment="Left" Margin="0,8" CornerRadius="2"
                                     Background="{StaticResource Sidebar.Accent}" Visibility="Collapsed" />
-                            <ContentPresenter Margin="14,11,12,11" VerticalAlignment="Center" />
+                            <ContentPresenter Margin="14,8,12,8" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>

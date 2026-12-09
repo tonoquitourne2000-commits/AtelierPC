@@ -19,6 +19,7 @@ public sealed class AppServices : IDisposable
     public ScriptHost Scripts { get; }
     public ActionRunner Runner { get; }
     public StateStore States { get; }
+    public SensorService Sensors { get; }
     public IReadOnlyList<ActionDefinition> Actions { get; }
     public string MachineName { get; } = Environment.MachineName;
     public string LogFile { get; }
@@ -35,8 +36,10 @@ public sealed class AppServices : IDisposable
         var loaded = JsonStore.Load(paths.SettingsFile, AppSettings.CreateDefault);
         Settings = loaded.Value;
         if (loaded.Error is not null) warnings.Add(loaded.Error);
+        // Fichier d'AtelierPC 1.x : ajout de Microsoft 365, d'Office 2024 et de la version de Windows visée.
+        bool migrated = loaded.Error is null && !loaded.Created && Settings.Migrate();
         warnings.AddRange(Settings.Normalize());
-        if (loaded.Created && KitPaths.IsWritable(paths.ConfigDir))
+        if ((loaded.Created || migrated) && KitPaths.IsWritable(paths.ConfigDir))
         {
             try { JsonStore.Save(paths.SettingsFile, Settings); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
@@ -50,7 +53,8 @@ public sealed class AppServices : IDisposable
 
         Scripts = new ScriptHost();
         States = new StateStore(paths);
-        Actions = ActionCatalog.CreateAll();
+        Sensors = new SensorService();
+        Actions = ActionCatalog.CreateAll().Concat(GpuBenchmark.Create(() => Sensors)).ToList();
         Runner = new ActionRunner(new ProcessRunner(), Scripts, Logger, paths, () => Settings, () => Preferences.Simulation, MachineName);
         StartupWarnings = warnings;
     }
@@ -72,5 +76,9 @@ public sealed class AppServices : IDisposable
         return problems;
     }
 
-    public void Dispose() => Scripts.Dispose();
+    public void Dispose()
+    {
+        Sensors.Dispose();
+        Scripts.Dispose();
+    }
 }

@@ -16,7 +16,7 @@
     <RootNamespace>AtelierPC</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\AtelierPC.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>2.0.0</Version>
     <Company>FH Informatique 54</Company>
     <Product>AtelierPC</Product>
     <Description>AtelierPC - outil du technicien FH Informatique 54</Description>
@@ -30,7 +30,15 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <DebugType>embedded</DebugType>
     <SatelliteResourceLanguages>fr</SatelliteResourceLanguages>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <!-- Capteurs (températures, fréquences…) et test de la carte graphique (DirectX 11). Licences MPL-2.0 et MIT. -->
+  <ItemGroup>
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
+    <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
+    <PackageReference Include="Vortice.D3DCompiler" Version="3.8.3" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\AtelierPC.Core\AtelierPC.Core.csproj" />

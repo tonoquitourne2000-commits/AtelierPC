@@ -8,7 +8,7 @@
     <StackPanel Margin="26,22,26,22">
         <TextBlock Style="{StaticResource Text.H2}" Text="Office : installer et activer" />
         <TextBlock Style="{StaticResource Text.Muted}" Margin="0,6,0,18"
-                   Text="Installation par l'outil officiel de Microsoft (ODT), puis activation avec la clé du client." />
+                   Text="Installation par l'outil officiel de Microsoft (ODT). Microsoft 365 et les éditions 2024 « achat unique » s'activent ensuite avec le compte Microsoft du client : aucune clé à saisir." />
 
         <TextBlock Style="{StaticResource Text.Caption}" Text="ÉDITION" Margin="0,0,0,8" />
         <ItemsControl x:Name="ProductList" />
@@ -22,7 +22,8 @@
             </DockPanel>
         </Border>
 
-        <TextBlock Style="{StaticResource Text.Caption}" Text="CLÉ DE LICENCE (25 CARACTÈRES)" Margin="0,0,0,8" />
+        <StackPanel x:Name="KeyPanel">
+        <TextBlock x:Name="KeyCaption" Style="{StaticResource Text.Caption}" Text="CLÉ DE LICENCE (25 CARACTÈRES)" Margin="0,0,0,8" />
         <Grid>
             <PasswordBox x:Name="KeyBox" FontFamily="{StaticResource Font.Mono}" FontSize="15" MaxLength="40" PasswordChanged="OnKeyChanged" />
             <TextBox x:Name="KeyText" FontFamily="{StaticResource Font.Mono}" FontSize="15" MaxLength="40" Visibility="Collapsed" CharacterCasing="Upper" TextChanged="OnKeyTextChanged" />
@@ -30,10 +31,19 @@
         <CheckBox x:Name="ShowKey" Margin="0,10,0,0" Content="Afficher la clé" Checked="OnShowKeyChanged" Unchecked="OnShowKeyChanged" />
         <TextBlock x:Name="ErrorText" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Status.Error}" Margin="0,10,0,0" Visibility="Collapsed" />
 
-        <Border Background="{DynamicResource Bg.Subtle}" CornerRadius="8" Padding="12,10" Margin="0,16,0,20">
+        <Border Background="{DynamicResource Bg.Subtle}" CornerRadius="8" Padding="12,10" Margin="0,16,0,0">
             <TextBlock Style="{StaticResource Text.Muted}"
                        Text="La clé reste en mémoire le temps de l'activation : elle n'est ni enregistrée, ni écrite dans les journaux, ni visible dans une ligne de commande." />
         </Border>
+        </StackPanel>
+
+        <Border x:Name="AccountInfo" Background="{DynamicResource Highlight.Chip}" CornerRadius="8" Padding="12,10" Margin="0,0,0,0">
+            <DockPanel>
+                <c:IconView Data="{StaticResource Icon.Info}" Foreground="{DynamicResource Accent}" DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Top" />
+                <TextBlock x:Name="AccountInfoText" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Highlight.Text}" />
+            </DockPanel>
+        </Border>
+        <Border Height="20" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Style="{StaticResource Btn.Secondary}" Content="Annuler" MinWidth="110" Margin="0,0,10,0" IsCancel="True" />

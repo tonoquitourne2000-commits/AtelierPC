@@ -8,6 +8,8 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using AtelierPC.Core.Actions;
 using AtelierPC.Core.Config;
+using AtelierPC.Core.Diagnostics;
+using AtelierPC.Core.Disks;
 using AtelierPC.Core.Execution;
 using AtelierPC.Core.Info;
 using AtelierPC.Core.Logging;
@@ -35,8 +37,11 @@ public sealed class MainViewModel : ObservableObject
 
     public HomeViewModel Home { get; }
     public PreparationViewModel Preparation { get; }
-    public ActionsPageViewModel Maintenance { get; }
-    public ActionsPageViewModel Diagnostic { get; }
+    public MaintenanceViewModel Maintenance { get; }
+    public DiagnosticViewModel Diagnostic { get; }
+    public ScoreViewModel Score { get; }
+    public SensorsViewModel Sensors { get; }
+    public TestsViewModel Tests { get; }
     public RecoveryViewModel Recovery { get; }
     public ActionsPageViewModel Personalization { get; }
     public LogsViewModel Logs { get; }
@@ -59,10 +64,11 @@ public sealed class MainViewModel : ObservableObject
 
         Home = new HomeViewModel(this);
         Preparation = new PreparationViewModel(this);
-        Maintenance = new ActionsPageViewModel(this, AppPage.Maintenance, "Maintenance",
-            "Réparer, nettoyer et remettre en état les services de Windows.");
-        Diagnostic = new ActionsPageViewModel(this, AppPage.Diagnostic, "Diagnostic",
-            "Uniquement de la lecture : aucune réparation, aucun CHKDSK. Les rapports sont enregistrés sur la clé.");
+        Maintenance = new MaintenanceViewModel(this);
+        Diagnostic = new DiagnosticViewModel(this);
+        Score = new ScoreViewModel(this);
+        Sensors = new SensorsViewModel(this);
+        Tests = new TestsViewModel(this);
         Recovery = new RecoveryViewModel(this);
         Personalization = new ActionsPageViewModel(this, AppPage.Personnalisation, "Personnalisation",
             "Réglages de confort, tous réversibles. L'état actuel est affiché sur chaque carte.");
@@ -93,11 +99,15 @@ public sealed class MainViewModel : ObservableObject
         set
         {
             if (!Set(ref _currentPageKey, value)) return;
+            if (value != "capteurs") Sensors.Stop();
             CurrentPage = value switch
             {
                 "preparation" => Preparation,
                 "maintenance" => Maintenance,
                 "diagnostic" => Diagnostic,
+                "note" => Score,
+                "capteurs" => Sensors,
+                "tests" => Tests,
                 "recuperation" => Recovery,
                 "personnalisation" => Personalization,
                 "journaux" => Logs,
@@ -121,7 +131,12 @@ public sealed class MainViewModel : ObservableObject
             switch (CurrentPage)
             {
                 case ActionsPageViewModel p: await p.RefreshStatesAsync(); break;
-                case PreparationViewModel p: p.RefreshTools(); break;
+                case PreparationViewModel p: await p.RefreshStatesAsync(); break;
+                case MaintenanceViewModel m: await m.RefreshAsync(); break;
+                case DiagnosticViewModel d: await d.RefreshAsync(); break;
+                case ScoreViewModel sc: sc.Refresh(); break;
+                case SensorsViewModel se: await se.StartAsync(); break;
+                case TestsViewModel t: t.Refresh(); break;
                 case RecoveryViewModel r: await r.RefreshAsync(); break;
                 case LogsViewModel l: l.Refresh(); break;
                 case HomeViewModel h: h.RefreshRecent(); break;
@@ -146,7 +161,7 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public IEnumerable<ActionCardViewModel> CardsFor(AppPage page, params string[] except) =>
-        Services.Actions.Where(a => a.Page == page && !except.Contains(a.Id)).Select(a => Card(a.Id));
+        Services.Actions.Where(a => a.Page == page && !a.HiddenFromCards && !except.Contains(a.Id)).Select(a => Card(a.Id));
 
     // --- En-tête et état général ------------------------------------------------------
 
@@ -337,6 +352,16 @@ public sealed class MainViewModel : ObservableObject
                     if (parameter is not int disk) return;
                     inputs = new ActionInputs { DiskNumber = disk };
                     break;
+                case ActionInputKind.FolderPair:
+                    var pair = parameter as ActionInputs;
+                    var invalid = DiskActions.ValidateRescue(pair?.SourceFolder, pair?.DestinationFolder);
+                    if (pair is null || invalid is not null)
+                    {
+                        DialogService.Inform("Sauvetage de données", invalid ?? "Choisissez le dossier à sauver et la destination.", DialogKind.Warning);
+                        return;
+                    }
+                    inputs = pair;
+                    break;
                 case ActionInputKind.SoftwareSelection:
                     var list = parameter as IReadOnlyList<SoftwareItem>;
                     if (list is { Count: 0 })
@@ -347,8 +372,25 @@ public sealed class MainViewModel : ObservableObject
                     inputs = new ActionInputs { Software = list };
                     break;
                 default:
-                    inputs = new ActionInputs();
+                    inputs = parameter as ActionInputs ?? new ActionInputs();
                     break;
+            }
+        }
+
+        // Températures du moment, pour le diagnostic complet et la note.
+        if (!undo && def.Id == PcDiagnosticActions.FullDiagnosticId)
+        {
+            try
+            {
+                if (await Services.Sensors.EnsureOpenAsync())
+                {
+                    await Task.Run(() => Services.Sensors.Read());
+                    inputs = inputs with { CpuTemperatureC = Services.Sensors.CpuTemperature, GpuTemperatureC = Services.Sensors.GpuTemperature };
+                }
+            }
+            catch (Exception ex)
+            {
+                Services.Logger.Write(LogLevel.Warn, "Capteurs", $"Températures non lues : {ex.Message}");
             }
         }
 
@@ -411,8 +453,24 @@ public sealed class MainViewModel : ObservableObject
         card.SetResult(result);
         ShowResult(TaskTitle, result);
 
-        if (result.Data is IReadOnlyList<RecoveryKeyInfo> keys && keys.Count > 0)
-            DialogService.Show(new SecretsDialog(keys)).ShowDialog();
+        switch (result.Data)
+        {
+            case IReadOnlyList<RecoveryKeyInfo> keys when keys.Count > 0:
+                var title = def.Id == PcDiagnosticActions.OemKeyId ? "Clé Windows du BIOS" : null;
+                DialogService.Show(new SecretsDialog(keys, title)).ShowDialog();
+                break;
+            case DiagnosticOutcome outcome:
+                Diagnostic.SetOutcome(outcome, result.OutputPath);
+                Score.Refresh();
+                Home.RefreshScore();
+                break;
+            case UpgradeCheck check:
+                DialogService.Show(new ChecksDialog("Compatibilité et version de Windows", $"{result.Message}\n\n{check.Path}", check.Checks)).ShowDialog();
+                break;
+            case IReadOnlyList<DiskHealthEntry> disks:
+                Recovery.SetSmart(disks);
+                break;
+        }
 
         if (result.RebootRequired && !IsSimulation && result.Status != ActionStatus.Annule)
             AskRestart();
@@ -467,6 +525,10 @@ public sealed class MainViewModel : ObservableObject
             case ActionsPageViewModel p: await p.RefreshStatesAsync(); break;
             case RecoveryViewModel r: await r.RefreshAsync(); break;
             case PreparationViewModel p: await p.RefreshStatesAsync(); break;
+            case MaintenanceViewModel m: await Task.WhenAll(m.Cards.Select(c => c.RefreshStateAsync())); break;
+            case DiagnosticViewModel d: await d.RefreshAsync(); break;
+            case TestsViewModel t: t.Refresh(); break;
+            case ScoreViewModel sc: sc.Refresh(); break;
             case LogsViewModel l: l.Refresh(); break;
         }
     }

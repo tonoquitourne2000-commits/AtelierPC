@@ -4,6 +4,9 @@ using System.IO;
 using System.Windows.Input;
 using AtelierPC.Core.Actions;
 using AtelierPC.Core.Config;
+using AtelierPC.Core.Diagnostics;
+using AtelierPC.Core.Disks;
+using AtelierPC.Core.Execution;
 using AtelierPC.Core.Info;
 using AtelierPC.Core.Logging;
 using AtelierPC.Core.Model;
@@ -68,6 +71,23 @@ public sealed class HomeViewModel : ObservableObject
 
     public ActionCardViewModel StandardCard { get; }
     public ObservableCollection<InfoCard> Cards { get; } = new();
+
+    private PcScoreResult? _score;
+    public bool HasScore => _score is not null;
+    public string ScoreValue => _score is null ? "—" : $"{_score.Total}/100";
+    public string ScoreGrade => _score is null ? "Pas encore calculée" : _score.Grade;
+    public string ScoreDetail => _score is null
+        ? "Lancez le diagnostic complet pour noter ce PC."
+        : $"{_score.Date:dd/MM/yyyy à HH:mm} · {(_score.Recommendations.Count == 0 ? "aucune recommandation" : $"{_score.Recommendations.Count} recommandation(s)")}";
+    public string ScoreKind => _score is null ? "muted" : _score.Total >= 85 ? "ok" : _score.Total >= 70 ? "info" : _score.Total >= 50 ? "warn" : "error";
+    public ICommand GoToScoreCommand => _goToScore ??= new RelayCommand(() => _main.CurrentPageKey = "note");
+    private ICommand? _goToScore;
+
+    public void RefreshScore()
+    {
+        _score = new ScoreStore(_main.Services.Paths).Load(_main.MachineName);
+        foreach (var p in new[] { nameof(HasScore), nameof(ScoreValue), nameof(ScoreGrade), nameof(ScoreDetail), nameof(ScoreKind) }) OnPropertyChanged(p);
+    }
     public ObservableCollection<string> Warnings { get; } = new();
     public ObservableCollection<RecentItem> Recent { get; } = new();
     public ICommand RefreshCommand { get; }
@@ -107,6 +127,7 @@ public sealed class HomeViewModel : ObservableObject
         BuildCards(s);
         RebuildWarnings();
         RefreshRecent();
+        RefreshScore();
         OnPropertyChanged(nameof(StandardSoftware));
         IsLoading = false;
     }
@@ -170,6 +191,10 @@ public sealed class HomeViewModel : ObservableObject
             Warnings.Add("winget est absent : l'installation et la mise à jour des logiciels sont impossibles (voir Préparation › Installer winget).");
         if (_main.System?.DaysSinceLastUpdate(DateTime.Today) is > 45)
             Warnings.Add("Aucune mise à jour Windows installée depuis plus de 45 jours.");
+        if (SmartService.FindSmartctl(svc.Paths) is null)
+            Warnings.Add($"Outil SMART absent de la clé ({SmartService.RelativePath}) : la santé des disques sera seulement résumée par Windows.");
+        if (File.Exists(Path.Combine(svc.Paths.StateDir, $"{FileLogSink.SafeName(_main.MachineName)}_windows_cible.json")))
+            Warnings.Add("Une version cible de Windows est configurée sur ce PC : pensez à « Retirer la cible » (Préparation › Mettre à niveau Windows) une fois la mise à niveau terminée.");
         OnPropertyChanged(nameof(HasWarnings));
     }
 
@@ -239,10 +264,10 @@ public sealed class PreparationViewModel : ObservableObject
         OnPropertyChanged(nameof(WingetStatus));
     }
 
-    public Task RefreshStatesAsync()
+    public async Task RefreshStatesAsync()
     {
         RefreshTools();
-        return Task.CompletedTask;
+        await Task.WhenAll(Cards.Select(c => c.RefreshStateAsync()));
     }
 }
 
@@ -260,6 +285,10 @@ public sealed class DiskRow
     public string StatusKind { get; }
     public bool CanAct => !Info.IsProtectedSystemDisk;
     public int Number => Info.Number;
+    /// <summary>Dernier état SMART connu (« Bon », « Prudence »…), null si jamais lu.</summary>
+    public string? SmartHealth { get; init; }
+    public string SmartKind { get; init; } = "info";
+    public bool HasSmart => SmartHealth is not null;
 
     public DiskRow(DiskInfo info)
     {
@@ -296,6 +325,48 @@ public sealed class RecoveryViewModel : ObservableObject
         OfflineCommand = new AsyncCommand(p => _main.RunActionAsync(offline, false, p), p => !_main.IsBusy && p is int);
         AllowWriteCommand = new AsyncCommand(p => _main.RunActionAsync(write, false, p), p => !_main.IsBusy && p is int);
         RefreshCommand = new AsyncCommand(RefreshAsync, () => !IsLoading);
+
+        SmartCard = main.Card(DiskActions.SmartId);
+        var quick = main.Card(DiskActions.QuickScanId);
+        var full = main.Card(DiskActions.FullScanId);
+        RescueCard = main.Card(DiskActions.RescueId);
+        QuickScanCommand = new AsyncCommand(p => _main.RunActionAsync(quick, false, p), p => !_main.IsBusy && p is int);
+        FullScanCommand = new AsyncCommand(p => _main.RunActionAsync(full, false, p), p => !_main.IsBusy && p is int);
+        BrowseSourceCommand = new RelayCommand(() => SourceFolder = PickFolder("Dossier ou lecteur à sauver", SourceFolder) ?? SourceFolder);
+        BrowseDestinationCommand = new RelayCommand(() => DestinationFolder = PickFolder("Destination de la copie (autre disque)", DestinationFolder) ?? DestinationFolder);
+        RescueCommand = new AsyncCommand(() => _main.RunActionAsync(RescueCard, false, new ActionInputs { SourceFolder = SourceFolder, DestinationFolder = DestinationFolder }),
+            () => !_main.IsBusy && !string.IsNullOrWhiteSpace(SourceFolder) && !string.IsNullOrWhiteSpace(DestinationFolder));
+        QuickScanDescription = quick.Description;
+    }
+
+    public ActionCardViewModel SmartCard { get; }
+    public ActionCardViewModel RescueCard { get; }
+    public ICommand QuickScanCommand { get; }
+    public ICommand FullScanCommand { get; }
+    public ICommand BrowseSourceCommand { get; }
+    public ICommand BrowseDestinationCommand { get; }
+    public ICommand RescueCommand { get; }
+    public string QuickScanDescription { get; }
+    public ObservableCollection<SmartDiskRow> SmartDisks { get; } = new();
+    public bool HasSmartDisks => SmartDisks.Count > 0;
+
+    private string? _sourceFolder;
+    private string? _destinationFolder;
+    public string? SourceFolder { get => _sourceFolder; set { if (Set(ref _sourceFolder, value)) CommandManager.InvalidateRequerySuggested(); } }
+    public string? DestinationFolder { get => _destinationFolder; set { if (Set(ref _destinationFolder, value)) CommandManager.InvalidateRequerySuggested(); } }
+
+    private static string? PickFolder(string title, string? current)
+    {
+        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = title, Multiselect = false };
+        if (!string.IsNullOrWhiteSpace(current) && Directory.Exists(current)) dlg.InitialDirectory = current;
+        return dlg.ShowDialog() == true ? dlg.FolderName : null;
+    }
+
+    public void SetSmart(IReadOnlyList<DiskHealthEntry> entries)
+    {
+        SmartDisks.Clear();
+        foreach (var e in entries) SmartDisks.Add(new SmartDiskRow(e));
+        OnPropertyChanged(nameof(HasSmartDisks));
     }
 
     public ActionCardViewModel LabOnCard { get; }
@@ -338,8 +409,17 @@ public sealed class RecoveryViewModel : ObservableObject
             Row("Arrêt des disques sur secteur", before is null ? null : WindowsOps.DescribeSeconds(before.DiskAcSeconds), WindowsOps.DescribeSeconds(now.DiskAcSeconds));
 
             var disks = await Task.Run(() => RecoveryActions.ReadDisks(ctx));
+            var smart = DiskActions.LoadSummary(_main.Services.Paths, _main.MachineName);
             Disks.Clear();
-            foreach (var d in disks) Disks.Add(new DiskRow(d));
+            foreach (var d in disks)
+            {
+                var line = smart?.Disks.FirstOrDefault(x => x.Number == d.Number);
+                Disks.Add(new DiskRow(d)
+                {
+                    SmartHealth = line is null ? null : $"SMART : {SmartEvaluator.Label(line.Health)}",
+                    SmartKind = line?.Health switch { DiskHealth.Bon => "ok", DiskHealth.Prudence => "warn", DiskHealth.Mauvais => "error", _ => "info" },
+                });
+            }
             OnPropertyChanged(nameof(HasDisks));
         }
         catch (Exception ex)
@@ -483,6 +563,48 @@ public sealed class SettingsViewModel : ObservableObject
     public bool HasSaveMessage => !string.IsNullOrEmpty(_saveMessage);
     public string SaveKind { get => _saveKind; private set => Set(ref _saveKind, value); }
 
+    /// <summary>Version de Windows 11 visée par « Mettre à niveau Windows » (ex. 26H2).</summary>
+    public string TargetVersion
+    {
+        get => _targetVersion ??= _main.Services.Settings.Windows.TargetVersion;
+        set => Set(ref _targetVersion, value?.Trim().ToUpperInvariant());
+    }
+    private string? _targetVersion;
+    private string? _targetMessage;
+    public string? TargetMessage { get => _targetMessage; private set { if (Set(ref _targetMessage, value)) OnPropertyChanged(nameof(HasTargetMessage)); } }
+    public bool HasTargetMessage => !string.IsNullOrEmpty(_targetMessage);
+    public ICommand SaveTargetCommand => _saveTarget ??= new RelayCommand(SaveTarget, () => !_main.IsBusy);
+    private ICommand? _saveTarget;
+
+    private void SaveTarget()
+    {
+        var v = TargetVersion;
+        if (!AppSettings.IsWindowsVersion(v))
+        {
+            TargetMessage = "Format attendu : deux chiffres, « H », puis 1 ou 2 (ex. 26H2).";
+            return;
+        }
+        var current = _main.Services.Settings;
+        var updated = new AppSettings
+        {
+            Version = current.Version,
+            Brand = current.Brand,
+            Office = current.Office,
+            Software = current.Software,
+            Windows = new WindowsSettings { TargetVersion = v },
+        };
+        try
+        {
+            _main.Services.SaveSettings(updated);
+            TargetMessage = $"Version visée enregistrée : Windows 11 {v}.";
+            _main.Services.Logger.Write(LogLevel.Info, "Paramètres", $"Version de Windows visée : {v}.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            TargetMessage = $"Enregistrement impossible : {ex.Message}";
+        }
+    }
+
     public IEnumerable<string> OfficeProducts => _main.Services.Settings.Office.Products.Select(p => $"{p.Label}  ({p.ProductId}, canal {p.Channel})");
     public string KeyFolder => _main.Services.Paths.Root;
     public string DataFolder => _main.Services.Paths.DataRoot;
@@ -533,8 +655,10 @@ public sealed class SettingsViewModel : ObservableObject
         var current = _main.Services.Settings;
         var updated = new AppSettings
         {
+            Version = current.Version,
             Brand = current.Brand,
             Office = current.Office,
+            Windows = current.Windows,
             Software = Software.Select(r => new SoftwareItem { Name = r.Name.Trim(), WingetId = r.WingetId.Trim(), Default = r.Default }).ToList(),
         };
         try

@@ -1,0 +1,113 @@
+<UserControl x:Class="AtelierPC.Views.ScoreView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AtelierPC.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="32,26,32,28">
+            <DockPanel Margin="0,0,0,20">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Primary}" Content="Calculer la note" Command="{Binding RunCard.RunCommand}"
+                        VerticalAlignment="Bottom" MinWidth="170" />
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Text.H1}" Text="Note du PC" />
+                    <TextBlock Style="{StaticResource Text.Muted}" FontSize="14" Margin="0,4,0,0"
+                               Text="Une note sur 100 qui résume l'état du PC : performances, stockage, Windows, sécurité, batterie et températures. Calculée par le diagnostic complet." />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Pas encore de note -->
+            <Border Style="{StaticResource Card}" Visibility="{Binding NoScore, Converter={StaticResource Visible}}">
+                <StackPanel>
+                    <TextBlock Text="Ce PC n'a pas encore de note" Style="{StaticResource Text.H3}" />
+                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,6,0,0"
+                               Text="Cliquez sur « Calculer la note » (1 à 3 minutes, lecture seule). Pour des performances mesurées et non estimées, lancez d'abord les tests (page Tests et benchmarks), et ouvrez la page Matériel et capteurs pour les températures." />
+                    <Button Style="{StaticResource Btn.Secondary}" Content="Aller aux tests" Command="{Binding GoToTestsCommand}" HorizontalAlignment="Left" Margin="0,14,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- Note -->
+            <Grid Visibility="{Binding HasScore, Converter={StaticResource Visible}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="300" />
+                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Top">
+                    <StackPanel HorizontalAlignment="Center">
+                        <Grid Width="190" Height="190" Margin="0,6,0,10">
+                            <c:ScoreRing x:Name="Ring" Value="{Binding Total}" RingThickness="14" TrackBrush="{DynamicResource Progress.Track}">
+                                <c:ScoreRing.Style>
+                                    <Style TargetType="{x:Type c:ScoreRing}">
+                                        <Setter Property="RingBrush" Value="{DynamicResource Accent}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Kind}" Value="ok"><Setter Property="RingBrush" Value="{DynamicResource Status.Ok}" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="warn"><Setter Property="RingBrush" Value="{DynamicResource Status.Warn}" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="error"><Setter Property="RingBrush" Value="{DynamicResource Status.Error}" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </c:ScoreRing.Style>
+                            </c:ScoreRing>
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding Total}" FontSize="54" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{DynamicResource Text.Primary}"
+                                           FontFamily="{StaticResource Font.Display}" />
+                                <TextBlock Text="sur 100" HorizontalAlignment="Center" Style="{StaticResource Text.Muted}" Margin="0,-6,0,0" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="{Binding Grade}" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource Text.Primary}" />
+                        <TextBlock Text="{Binding Comment}" Style="{StaticResource Text.Muted}" TextAlignment="Center" Margin="0,6,0,0" MaxWidth="250" />
+                        <TextBlock Text="{Binding DateText}" Style="{StaticResource Text.Caption}" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                        <TextBlock Text="Performances estimées d'après le matériel (tests non lancés)." FontSize="12" Foreground="{DynamicResource Status.Warn}"
+                                   TextWrapping="Wrap" TextAlignment="Center" Margin="0,8,0,0" MaxWidth="250"
+                                   Visibility="{Binding EstimatedPerformance, Converter={StaticResource Visible}}" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Détail par catégorie" Style="{StaticResource Text.H3}" Margin="0,0,0,6" />
+                            <ItemsControl ItemsSource="{Binding Categories}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource Border.Card}" BorderThickness="0,1,0,0" Padding="0,10">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock x:Name="Pts" DockPanel.Dock="Right" Text="{Binding Points}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+                                                </DockPanel>
+                                                <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="6" Margin="0,7,0,6" />
+                                                <TextBlock Text="{Binding Details}" Style="{StaticResource Text.Muted}" FontSize="12.5" LineHeight="18" />
+                                            </StackPanel>
+                                        </Border>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding Kind}" Value="warn"><Setter TargetName="Pts" Property="Foreground" Value="{DynamicResource Status.Warn}" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="error"><Setter TargetName="Pts" Property="Foreground" Value="{DynamicResource Status.Error}" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="ok"><Setter TargetName="Pts" Property="Foreground" Value="{DynamicResource Status.Ok}" /></DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,14,0,0" Visibility="{Binding HasRecommendations, Converter={StaticResource Visible}}">
+                        <StackPanel>
+                            <TextBlock Text="Recommandations pour le client" Style="{StaticResource Text.H3}" Margin="0,0,0,8" />
+                            <ItemsControl ItemsSource="{Binding Recommendations}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,4">
+                                            <c:IconView DockPanel.Dock="Left" Data="{StaticResource Icon.Check}" Foreground="{DynamicResource Accent}" Width="16" Height="16"
+                                                        Margin="0,2,10,0" VerticalAlignment="Top" />
+                                            <TextBlock Text="{Binding}" Style="{StaticResource Text.Body}" TextWrapping="Wrap" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -106,6 +106,22 @@
                 </StackPanel>
             </Border>
 
+            <!-- Mise à niveau de Windows -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="Mise à niveau de Windows" Style="{StaticResource Text.H3}" />
+                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,4,0,12"
+                               Text="Version de Windows 11 demandée à Windows Update par « Mettre à niveau Windows » (page Préparation). Exemple : 26H2." />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBox Text="{Binding TargetVersion, UpdateSourceTrigger=PropertyChanged}" Width="110" FontFamily="{StaticResource Font.Mono}" FontSize="15"
+                                 CharacterCasing="Upper" MaxLength="4" VerticalContentAlignment="Center" />
+                        <Button Style="{StaticResource Btn.Secondary}" Content="Enregistrer" Command="{Binding SaveTargetCommand}" Margin="10,0,0,0" MinHeight="34" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding TargetMessage}" Style="{StaticResource Text.Muted}" Margin="0,8,0,0"
+                               Visibility="{Binding HasTargetMessage, Converter={StaticResource Visible}}" />
+                </StackPanel>
+            </Border>
+
             <!-- Office et emplacements -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>

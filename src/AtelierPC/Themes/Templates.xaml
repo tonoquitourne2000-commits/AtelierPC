@@ -109,4 +109,40 @@
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
+
+    <!-- Point de contrôle (diagnostic) : pastille d'état, titre, détail, conseil -->
+    <DataTemplate x:Key="CheckRowTemplate" DataType="{x:Type vm:CheckRow}">
+        <Border BorderBrush="{DynamicResource Border.Card}" BorderThickness="0,1,0,0" Padding="0,10">
+            <DockPanel>
+                <Border x:Name="Pill" DockPanel.Dock="Left" Style="{DynamicResource Badge}" MinWidth="82" Margin="0,1,14,0" Background="{DynamicResource Badge.Mod.Bg}">
+                    <TextBlock x:Name="PillText" Text="{Binding StatusLabel}" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource Badge.Mod.Fg}" />
+                </Border>
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Detail}" Style="{DynamicResource Text.Muted}" Margin="0,2,0,0" />
+                    <TextBlock Text="{Binding Advice}" FontSize="13" Foreground="{DynamicResource Link}" TextWrapping="Wrap" Margin="0,3,0,0"
+                               Visibility="{Binding HasAdvice, Converter={StaticResource Visible}}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Kind}" Value="ok">
+                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Status.Ok.Bg}" />
+                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource Status.Ok}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Kind}" Value="warn">
+                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Status.Warn.Bg}" />
+                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource Status.Warn}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Kind}" Value="error">
+                <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Status.Error.Bg}" />
+                <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource Status.Error}" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <!-- Panneau de cartes d'actions : grille adaptée à la largeur -->
+    <ItemsPanelTemplate x:Key="CardGrid">
+        <UniformGrid Columns="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Columns}, ConverterParameter=400}" />
+    </ItemsPanelTemplate>
 </ResourceDictionary>

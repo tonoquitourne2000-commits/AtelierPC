@@ -66,4 +66,36 @@ public static class UiResourceTests
                 Assert.False(themeColors.Contains(m.Groups[1].Value), $"{Path.GetFileName(f)} : Style pointe vers la couleur « {m.Groups[1].Value} »");
         }
     }
+
+    /// <summary>
+    /// Toute ressource utilisée dans un fichier XAML doit exister (thèmes, App.xaml ou ressources locales du fichier) :
+    /// une StaticResource introuvable fait planter la page à son ouverture.
+    /// </summary>
+    public static void ResourceReferences_AllExist()
+    {
+        var root = Path.Combine(FileTests.FindRepoRoot(), "src", "AtelierPC");
+        var global = KeysByFile().Keys.ToHashSet();
+        foreach (Match m in Regex.Matches(File.ReadAllText(Path.Combine(root, "App.xaml")), "x:Key=\"([^\"]+)\"")) global.Add(m.Groups[1].Value);
+        foreach (var f in Directory.GetFiles(root, "*.xaml", SearchOption.AllDirectories))
+        {
+            var text = File.ReadAllText(f);
+            var local = Regex.Matches(text, "x:Key=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
+            foreach (Match m in Regex.Matches(text, "\\{(?:Static|Dynamic)Resource ([^},\\s]+)"))
+            {
+                var key = m.Groups[1].Value;
+                Assert.True(global.Contains(key) || local.Contains(key), $"{Path.GetFileName(f)} : ressource « {key} » introuvable");
+            }
+        }
+    }
+
+    /// <summary>Chaque fichier XAML est un XML bien formé.</summary>
+    public static void XamlFiles_AreWellFormed()
+    {
+        var root = Path.Combine(FileTests.FindRepoRoot(), "src", "AtelierPC");
+        foreach (var f in Directory.GetFiles(root, "*.xaml", SearchOption.AllDirectories))
+        {
+            try { System.Xml.Linq.XDocument.Load(f); }
+            catch (System.Xml.XmlException ex) { throw new AssertException($"{Path.GetFileName(f)} : XML invalide ({ex.Message})"); }
+        }
+    }
 }

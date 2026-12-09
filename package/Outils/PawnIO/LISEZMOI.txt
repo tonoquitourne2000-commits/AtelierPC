@@ -1,0 +1,15 @@
+PawnIO - pilote facultatif pour les températures du processeur
+================================================================
+
+AtelierPC lit les capteurs du PC avec LibreHardwareMonitor. Les températures
+et fréquences du processeur demandent le pilote PawnIO (gratuit, signé, open source).
+
+AtelierPC n'installe JAMAIS ce pilote sans votre accord. Pour pouvoir le proposer
+depuis la page « Matériel et capteurs », sans Internet :
+
+  1. Téléchargez l'installateur officiel sur https://pawnio.eu
+  2. Renommez-le « PawnIO_setup.exe » et copiez-le dans ce dossier (Outils\PawnIO).
+
+Sans ce fichier, le bouton « Installer PawnIO… » ouvre simplement le site officiel.
+
+Désinstallation sur le PC du client : Paramètres > Applications > PawnIO.

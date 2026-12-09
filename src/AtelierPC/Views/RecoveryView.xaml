@@ -94,7 +94,7 @@
                 <StackPanel>
                     <TextBlock Text="Disques détectés" Style="{StaticResource Text.H3}" />
                     <TextBlock Style="{StaticResource Text.Muted}" Margin="0,4,0,8"
-                               Text="Branchez le disque du client après avoir activé le mode labo, puis Actualiser. Le disque de Windows est protégé." />
+                               Text="Branchez le disque du client après avoir activé le mode labo, puis Actualiser. Le disque de Windows est protégé. Les analyses de surface ne font que lire : elles sont possibles sur tous les disques." />
                     <TextBlock Text="Lecture des disques…" Style="{StaticResource Text.Muted}" Visibility="{Binding IsLoading, Converter={StaticResource Visible}}" />
                     <ItemsControl ItemsSource="{Binding Disks}" Focusable="False">
                         <ItemsControl.ItemTemplate>
@@ -111,13 +111,25 @@
                                                     Command="{Binding DataContext.AllowWriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Number}" />
                                         </WrapPanel>
                                         <StackPanel>
-                                            <StackPanel Orientation="Horizontal">
+                                            <WrapPanel>
                                                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
                                                 <Border x:Name="Chip" Style="{StaticResource Badge}" Margin="10,0,0,0" Background="{DynamicResource Bg.Subtle}">
                                                     <TextBlock x:Name="ChipText" Text="{Binding Status}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Text.Secondary}" />
                                                 </Border>
-                                            </StackPanel>
+                                                <Border x:Name="Smart" Style="{StaticResource Badge}" Margin="8,0,0,0" Background="{DynamicResource Badge.Mod.Bg}"
+                                                        Visibility="{Binding HasSmart, Converter={StaticResource Visible}}">
+                                                    <TextBlock x:Name="SmartText" Text="{Binding SmartHealth}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Badge.Mod.Fg}" />
+                                                </Border>
+                                            </WrapPanel>
                                             <TextBlock Text="{Binding Details}" Style="{StaticResource Text.Muted}" Margin="0,4,0,0" />
+                                            <WrapPanel Margin="0,8,0,0">
+                                                <Button Style="{StaticResource Btn.Ghost}" Content="Analyse de surface rapide" Foreground="{DynamicResource Link}" Margin="0,0,16,0"
+                                                        ToolTip="Lecture seule d'un échantillon de la surface (2 à 10 min)"
+                                                        Command="{Binding DataContext.QuickScanCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Number}" />
+                                                <Button Style="{StaticResource Btn.Ghost}" Content="Analyse de surface complète" Foreground="{DynamicResource Link}"
+                                                        ToolTip="Lecture seule de toute la surface (jusqu'à plusieurs heures)"
+                                                        Command="{Binding DataContext.FullScanCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Number}" />
+                                            </WrapPanel>
                                         </StackPanel>
                                     </DockPanel>
                                 </Border>
@@ -130,10 +142,131 @@
                                         <Setter TargetName="Chip" Property="Background" Value="{DynamicResource Badge.Sens.Bg}" />
                                         <Setter TargetName="ChipText" Property="Foreground" Value="{DynamicResource Badge.Sens.Fg}" />
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding SmartKind}" Value="ok">
+                                        <Setter TargetName="Smart" Property="Background" Value="{DynamicResource Status.Ok.Bg}" />
+                                        <Setter TargetName="SmartText" Property="Foreground" Value="{DynamicResource Status.Ok}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding SmartKind}" Value="warn">
+                                        <Setter TargetName="Smart" Property="Background" Value="{DynamicResource Status.Warn.Bg}" />
+                                        <Setter TargetName="SmartText" Property="Foreground" Value="{DynamicResource Status.Warn}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding SmartKind}" Value="error">
+                                        <Setter TargetName="Smart" Property="Background" Value="{DynamicResource Status.Error.Bg}" />
+                                        <Setter TargetName="SmartText" Property="Foreground" Value="{DynamicResource Status.Error}" />
+                                    </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Santé SMART -->
+            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Primary}" Content="Lire les données SMART" Command="{Binding SmartCard.RunCommand}" VerticalAlignment="Top" />
+                        <StackPanel Margin="0,0,16,0">
+                            <TextBlock Text="{Binding SmartCard.Title}" Style="{StaticResource Text.H3}" />
+                            <TextBlock Text="{Binding SmartCard.Description}" Style="{StaticResource Text.Muted}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding SmartCard.LastResult}" Style="{StaticResource Text.Muted}" Margin="0,6,0,0" Foreground="{DynamicResource Accent}"
+                                       Visibility="{Binding SmartCard.HasLastResult, Converter={StaticResource Visible}}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding SmartDisks}" Focusable="False" Margin="0,8,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{DynamicResource Border.Card}" BorderThickness="0,1,0,0" Padding="0,12">
+                                    <StackPanel>
+                                        <WrapPanel>
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+                                            <Border x:Name="Pill" Style="{StaticResource Badge}" Margin="10,0,0,0" Background="{DynamicResource Badge.Mod.Bg}">
+                                                <TextBlock x:Name="PillText" Text="{Binding Health}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Badge.Mod.Fg}" />
+                                            </Border>
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding Summary}" Style="{StaticResource Text.Muted}" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding Reasons}" Style="{StaticResource Text.Body}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding Advice}" FontSize="13" Foreground="{DynamicResource Link}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                                   Visibility="{Binding HasAdvice, Converter={StaticResource Visible}}" />
+                                        <Expander Header="Détail des attributs" Margin="0,8,0,0" Foreground="{DynamicResource Text.Secondary}">
+                                            <ItemsControl ItemsSource="{Binding Attributes}" Focusable="False" Margin="0,6,0,0">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,1">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="42" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="90" />
+                                                                <ColumnDefinition Width="60" />
+                                                                <ColumnDefinition Width="60" />
+                                                                <ColumnDefinition Width="140" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding Id}" Foreground="{DynamicResource Text.Disabled}" FontSize="12.5" />
+                                                            <TextBlock x:Name="N" Grid.Column="1" Text="{Binding Name}" Foreground="{DynamicResource Text.Secondary}" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Grid.Column="2" Text="{Binding Value}" Foreground="{DynamicResource Text.Primary}" FontSize="12.5" />
+                                                            <TextBlock Grid.Column="3" Text="{Binding Worst}" Foreground="{DynamicResource Text.Secondary}" FontSize="12.5" />
+                                                            <TextBlock Grid.Column="4" Text="{Binding Threshold}" Foreground="{DynamicResource Text.Secondary}" FontSize="12.5" />
+                                                            <TextBlock Grid.Column="5" Text="{Binding Raw}" Foreground="{DynamicResource Text.Primary}" FontFamily="{StaticResource Font.Mono}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                                        </Grid>
+                                                        <DataTemplate.Triggers>
+                                                            <DataTrigger Binding="{Binding Kind}" Value="warn"><Setter TargetName="N" Property="Foreground" Value="{DynamicResource Status.Warn}" /></DataTrigger>
+                                                            <DataTrigger Binding="{Binding Kind}" Value="error"><Setter TargetName="N" Property="Foreground" Value="{DynamicResource Status.Error}" /></DataTrigger>
+                                                        </DataTemplate.Triggers>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Expander>
+                                    </StackPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Kind}" Value="ok">
+                                        <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Status.Ok.Bg}" />
+                                        <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource Status.Ok}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Kind}" Value="warn">
+                                        <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Status.Warn.Bg}" />
+                                        <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource Status.Warn}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Kind}" Value="error">
+                                        <Setter TargetName="Pill" Property="Background" Value="{DynamicResource Status.Error.Bg}" />
+                                        <Setter TargetName="PillText" Property="Foreground" Value="{DynamicResource Status.Error}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Sauvetage de données -->
+            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                <StackPanel>
+                    <TextBlock Text="{Binding RescueCard.Title}" Style="{StaticResource Text.H3}" />
+                    <TextBlock Text="{Binding RescueCard.Description}" Style="{StaticResource Text.Muted}" Margin="0,4,0,12" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="8" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="À sauver" VerticalAlignment="Center" Foreground="{DynamicResource Text.Secondary}" />
+                        <TextBox Grid.Column="1" Text="{Binding SourceFolder, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" />
+                        <Button Grid.Column="2" Style="{StaticResource Btn.Secondary}" Content="Parcourir…" Command="{Binding BrowseSourceCommand}" Margin="8,0,0,0" MinHeight="34" />
+                        <TextBlock Grid.Row="2" Text="Destination" VerticalAlignment="Center" Foreground="{DynamicResource Text.Secondary}" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding DestinationFolder, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" />
+                        <Button Grid.Row="2" Grid.Column="2" Style="{StaticResource Btn.Secondary}" Content="Parcourir…" Command="{Binding BrowseDestinationCommand}" Margin="8,0,0,0" MinHeight="34" />
+                    </Grid>
+                    <DockPanel Margin="0,14,0,0">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Primary}" Content="Lancer la copie" Command="{Binding RescueCommand}" />
+                        <TextBlock Text="{Binding RescueCard.Note}" Style="{StaticResource Text.Caption}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding RescueCard.LastResult}" Style="{StaticResource Text.Muted}" Margin="0,8,0,0"
+                               Visibility="{Binding RescueCard.HasLastResult, Converter={StaticResource Visible}}" />
                 </StackPanel>
             </Border>
         </StackPanel>

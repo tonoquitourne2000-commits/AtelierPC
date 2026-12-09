@@ -6,9 +6,11 @@ CONTENU DE LA CLÉ
   config\settings.json    Catalogue de logiciels et éditions Office (aucun secret)
   config\preferences.json Techniciens, thème, mode simulation (créé automatiquement)
   OfficeODT\              Déposez ici setup.exe (Office Deployment Tool de Microsoft)
+  Outils\smartmontools\   smartctl.exe : lecture SMART des disques (logiciel libre GPL, voir SOURCE_OFFER.txt)
+  Outils\PawnIO\          Facultatif : installateur du pilote PawnIO (températures du processeur)
   Journaux\               Un journal par jour et par poste (créé automatiquement)
-  Rapports\               Rapports de diagnostic, batterie et énergie
-  Etat\                   États d'origine sauvegardés (mode labo, performances)
+  Rapports\               Rapports HTML (diagnostic complet, santé des disques, analyses de surface…)
+  Etat\                   États d'origine sauvegardés, notes des PC et résultats des tests
 
 LANCEMENT
   Double-clic sur AtelierPC.exe, puis accepter l'invite Windows (droits administrateur).
@@ -26,9 +28,24 @@ TESTER SANS RIEN MODIFIER
 OFFICE
   Téléchargez l'Office Deployment Tool sur le site de Microsoft, lancez-le pour l'extraire
   et copiez setup.exe dans le dossier OfficeODT de la clé.
-  La clé de licence est saisie à la main : elle n'est jamais enregistrée ni journalisée.
+  Microsoft 365 Personnel/Famille est proposé par défaut : AUCUNE clé n'est demandée,
+  le client active Office en se connectant avec son compte Microsoft dans Word.
+  Les éditions « LTSC » en volume demandent une clé, saisie à la main : elle n'est
+  jamais enregistrée ni journalisée.
 
 MODE LABO (récupération de données)
   L'état d'origine du poste est sauvegardé dans Etat\ avant toute modification.
   Tant qu'il est actif, un bandeau orange l'indique sur toutes les pages.
   Revenez à l'état d'origine AVANT de rendre le poste.
+
+NOUVEAUTÉS DE LA VERSION 2
+  - Office : Microsoft 365 Personnel par défaut, sans clé ; autres éditions au choix.
+  - Préparation : vérification de compatibilité Windows 11 et mise à niveau
+    (ex. 23H2 -> 26H2) par Windows Update. Aucune exigence matérielle n'est contournée.
+    Pensez à « Retirer la cible » une fois la mise à niveau terminée.
+  - Diagnostic complet (façon UserDiag) avec rapport HTML à remettre au client.
+  - Note du PC sur 100, avec recommandations.
+  - Matériel et capteurs en temps réel ; tests processeur, mémoire, disque et carte graphique.
+  - Récupération : santé SMART détaillée, analyses de surface en LECTURE SEULE,
+    rapports sur la clé, sauvetage de données avec Robocopy.
+  - Maintenance : programmes au démarrage, optimisation TRIM, démarrage rapide, hibernation.
