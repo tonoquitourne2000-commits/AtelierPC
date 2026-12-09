@@ -259,10 +259,12 @@ public static unsafe class DiskBench
                 // Écriture aléatoire 4 Ko
                 progress?.Report(new BenchProgress("Disque : écriture aléatoire 4 Ko", 65));
                 result.Random4kWriteIops = Math.Round(RandomIops(h, mem, blocks4k, randomPhase, write: true, token));
-                // Lecture aléatoire 4 Ko, 32 requêtes simultanées (mesure le parallélisme des SSD)
-                progress?.Report(new BenchProgress("Disque : lecture aléatoire 4 Ko × 32", 80));
-                result.Random4kReadIopsQd32 = Math.Round(ParallelReadIops(h, blocks4k, 32, randomPhase, token));
             }
+
+            // Lecture aléatoire 4 Ko, 32 requêtes simultanées (mesure le parallélisme des SSD).
+            // Un handle par fil : Windows sérialise les lectures concurrentes sur un même handle synchrone.
+            progress?.Report(new BenchProgress("Disque : lecture aléatoire 4 Ko × 32", 80));
+            result.Random4kReadIopsQd32 = Math.Round(ParallelReadIops(path, size / small, 32, randomPhase, options & ~FileOptions.WriteThrough, token));
             progress?.Report(new BenchProgress("Disque : terminé", 100));
             return result;
         }
@@ -289,26 +291,54 @@ public static unsafe class DiskBench
         return ops / sw.Elapsed.TotalSeconds;
     }
 
-    private static double ParallelReadIops(SafeFileHandle h, long blocks, int depth, TimeSpan duration, CancellationToken token)
+    private static double ParallelReadIops(string path, long blocks, int depth, TimeSpan duration, FileOptions options, CancellationToken token)
     {
         long ops = 0;
-        var sw = Stopwatch.StartNew();
-        Parallel.For(0, depth, new ParallelOptions { MaxDegreeOfParallelism = depth, CancellationToken = token }, i =>
+        var handles = new SafeFileHandle[depth];
+        try
         {
-            byte* local = (byte*)NativeMemory.AlignedAlloc(4096, 4096);
-            try
+            for (int i = 0; i < depth; i++)
+                handles[i] = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read, options);
+        }
+        catch
+        {
+            foreach (var x in handles) x?.Dispose();
+            throw;
+        }
+        // Des fils dédiés (et non le pool de threads, qui démarre ses fils progressivement).
+        var sw = Stopwatch.StartNew();
+        var threads = new Thread[depth];
+        try
+        {
+            for (int t = 0; t < depth; t++)
             {
-                var rng = new Random(1000 + i);
-                long n = 0;
-                while (sw.Elapsed < duration && !token.IsCancellationRequested)
+                var h = handles[t];
+                int seed = 1000 + t;
+                threads[t] = new Thread(() =>
                 {
-                    RandomAccess.Read(h, new Span<byte>(local, 4096), rng.NextInt64(blocks) * 4096);
-                    n++;
-                }
-                Interlocked.Add(ref ops, n);
+                    byte* local = (byte*)NativeMemory.AlignedAlloc(4096, 4096);
+                    try
+                    {
+                        var rng = new Random(seed);
+                        long n = 0;
+                        while (sw.Elapsed < duration && !token.IsCancellationRequested)
+                        {
+                            RandomAccess.Read(h, new Span<byte>(local, 4096), rng.NextInt64(blocks) * 4096);
+                            n++;
+                        }
+                        Interlocked.Add(ref ops, n);
+                    }
+                    catch (IOException) { }
+                    finally { NativeMemory.AlignedFree(local); }
+                }) { IsBackground = true, Name = "AtelierPC test disque" };
+                threads[t].Start();
             }
-            finally { NativeMemory.AlignedFree(local); }
-        });
+            foreach (var t in threads) t.Join();
+        }
+        finally
+        {
+            foreach (var x in handles) x.Dispose();
+        }
         token.ThrowIfCancellationRequested();
         return ops / sw.Elapsed.TotalSeconds;
     }

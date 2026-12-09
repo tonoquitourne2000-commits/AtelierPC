@@ -127,7 +127,7 @@ public static class GpuBenchmark
         ctx.Info($"Carte graphique testée : {name}");
 
         var levels = new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 };
-        var hr = D3D11.D3D11CreateDevice(adapter, DriverType.Unknown, DeviceCreationFlags.None, levels, out var device, out var context);
+        var hr = D3D11.D3D11CreateDevice(adapter, DriverType.Unknown, DeviceCreationFlags.None, levels, out ID3D11Device device, out FeatureLevel _, out ID3D11DeviceContext context);
         if (hr.Failure || device is null || context is null)
             return ActionResult.Failed($"Impossible d'initialiser DirectX 11 sur {name} (code 0x{hr.Code:X8}).");
 
