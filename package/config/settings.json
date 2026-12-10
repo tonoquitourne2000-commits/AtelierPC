@@ -1,13 +1,13 @@
 {
-  "version": 2,
+  "version": 3,
   "brand": {
     "appName": "AtelierPC",
     "company": "FH Informatique 54"
   },
   "software": [
     {
-      "name": "Mozilla Firefox",
-      "wingetId": "Mozilla.Firefox",
+      "name": "Mozilla Firefox (français)",
+      "wingetId": "Mozilla.Firefox.fr",
       "default": true
     },
     {

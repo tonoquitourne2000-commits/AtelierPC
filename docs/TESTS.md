@@ -3,7 +3,7 @@
 ## 1. Tests automatiques de la logique — effectués
 
 Commande : `dotnet run --project tests/AtelierPC.Core.Tests -c Release`
-Résultat du 09/12/2026 (version 2) : **146 réussis, 0 échec** sous Linux et sous Windows (GitHub Actions). Ils sont relancés à chaque compilation.
+Résultat du 10/12/2026 (version 2) : **149 réussis, 0 échec** sous Linux et sous Windows (GitHub Actions). Ils sont relancés à chaque compilation.
 
 | Domaine | Tests | Ce qui est vérifié |
 |---|---:|---|
@@ -29,6 +29,7 @@ Résultat du 09/12/2026 (version 2) : **146 réussis, 0 échec** sous Linux et s
 | **V2 – Note et diagnostic complet** | 8 | PC sain = Excellent ; catégorie sans mesure retirée ; disque en mauvais état → note plafonnée ; recommandations d'un vieux PC ; tests pris en compte ; points de contrôle ; diagnostic complet avec rapport et note enregistrée ; clé du BIOS affichée mais **jamais journalisée** |
 | **V2 – Mise à niveau Windows** | 5 | Versions (23H2, 26H2…) et chemins ; blocages (TPM, UEFI, processeur selon Windows) ; **PC incompatible refusé sans toucher au Registre** ; stratégie cible écrite puis Windows Update ; aucune clé de contournement ; retrait de la cible ; PC déjà à jour |
 | **V2 – Programmes au démarrage, optimisation, Office** | 9 | Emplacements inconnus refusés ; arguments exacts ; optimisation refusée en mode labo et sur disque dur usé ; Microsoft 365 installé **sans clé** ; édition en volume toujours avec clé ; migration d'un `settings.json` 1.x ; catalogue complet |
+| Français | 3 | Installateurs demandés en français et repli si aucun ; Firefox français par défaut et migration des anciens réglages ; noms des capteurs traduits |
 | Ressources de l'interface (V2) | 2 | Toute ressource utilisée dans un XAML existe ; tous les XAML sont des XML valides |
 
 ## 2. Vérifications statiques — effectuées

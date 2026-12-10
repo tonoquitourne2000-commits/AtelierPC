@@ -33,7 +33,7 @@ Une seule action système s'exécute à la fois ; la progression et le journal s
 
 | Action | Détail |
 |---|---|
-| Installer des logiciels | Catalogue à cocher (Firefox, VLC, 7-Zip par défaut, modifiable), winget silencieux, codes winget interprétés (« déjà installé », « redémarrage requis »…) |
+| Installer des logiciels | Catalogue à cocher (Firefox **en français**, VLC, 7-Zip par défaut, modifiable), winget silencieux, **installateurs demandés en français** (`--locale fr-FR`, repli automatique sur l'installateur standard qui suit la langue de Windows), codes winget interprétés (« déjà installé », « redémarrage requis »…) |
 | Windows Update | API native de Windows Update : logiciels **et pilotes**, progression par mise à jour, mises à jour interactives ignorées et signalées |
 | Mettre à jour les logiciels | `winget upgrade --all` ; un échec partiel est un avertissement, pas une erreur |
 | Mettre à jour Microsoft Defender | `MpCmdRun -SignatureUpdate` ; Defender absent = simple avertissement |

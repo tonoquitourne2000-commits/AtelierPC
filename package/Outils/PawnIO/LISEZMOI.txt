@@ -12,4 +12,6 @@ depuis la page « Matériel et capteurs », sans Internet :
 
 Sans ce fichier, le bouton « Installer PawnIO… » ouvre simplement le site officiel.
 
+Note : l'installateur de PawnIO n'existe qu'en anglais (cliquer sur « Install »).
+
 Désinstallation sur le PC du client : Paramètres > Applications > PawnIO.

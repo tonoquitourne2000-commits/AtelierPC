@@ -31,6 +31,8 @@ public static class ExitCodes
 
     // Codes winget (APPINSTALLER_CLI_ERROR_*), exprimés en entier signé.
     public const int WingetUpdateNotApplicable = unchecked((int)0x8A15002B);
+    /// <summary>Aucun installateur ne convient (ex. aucun installateur dans la langue demandée).</summary>
+    public const int WingetNoApplicableInstaller = unchecked((int)0x8A150010);
     public const int WingetAlreadyInstalled = unchecked((int)0x8A150061);
     public const int WingetNoApplicationsFound = unchecked((int)0x8A150014);
     public const int WingetRebootRequiredToFinish = unchecked((int)0x8A150109);

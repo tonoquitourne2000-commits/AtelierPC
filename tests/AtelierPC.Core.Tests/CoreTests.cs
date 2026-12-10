@@ -103,7 +103,7 @@ public static class ConfigTests
     public static void Normalize_DropsInvalidAndDuplicateSoftware()
     {
         var s = AppSettings.CreateDefault();
-        s.Software.Add(new SoftwareItem { Name = "Doublon", WingetId = "mozilla.firefox" });
+        s.Software.Add(new SoftwareItem { Name = "Doublon", WingetId = "mozilla.firefox.FR" });
         s.Software.Add(new SoftwareItem { Name = "Injection", WingetId = "Mozilla.Firefox & calc" });
         s.Software.Add(new SoftwareItem { Name = "", WingetId = "Vide.Nom" });
         var problems = s.Normalize();
@@ -141,7 +141,7 @@ public static class ConfigTests
         JsonStore.Save(path, created.Value);
         var reloaded = JsonStore.Load(path, AppSettings.CreateDefault);
         Assert.Null(reloaded.Error);
-        Assert.Equal("Mozilla.Firefox", reloaded.Value.Software[0].WingetId);
+        Assert.Equal("Mozilla.Firefox.fr", reloaded.Value.Software[0].WingetId);
         Assert.Contains("\"wingetId\"", File.ReadAllText(path));
 
         File.WriteAllText(path, "{ pas du json");

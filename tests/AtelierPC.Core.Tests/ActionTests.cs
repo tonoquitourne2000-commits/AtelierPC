@@ -138,7 +138,7 @@ public static class PreparationTests
     {
         using var env = new TestEnv();
         env.Processes
-            .On(s => IsTool(s, "winget.exe") && s.Arguments.Contains("Mozilla.Firefox"), 0)
+            .On(s => IsTool(s, "winget.exe") && s.Arguments.Contains("Mozilla.Firefox.fr"), 0)
             .On(s => IsTool(s, "winget.exe") && s.Arguments.Contains("VideoLAN.VLC"), unchecked((int)0x8A150061))
             .On(s => IsTool(s, "winget.exe") && s.Arguments.Contains("7zip.7zip"), unchecked((int)0x8A150014));
         var r = await PreparationActions.InstallSoftware(env.Context(), env.Settings.Software);
@@ -147,6 +147,21 @@ public static class PreparationTests
         Assert.Equal(3, env.Processes.CallsTo("winget.exe").Count());
         var args = env.Processes.CallsTo("winget.exe").First().Arguments;
         Assert.True(args.Contains("--exact") && args.Contains("--silent") && args.Contains("--accept-package-agreements"));
+        // Installateurs en français demandés.
+        Assert.True(args.SkipWhile(a => a != "--locale").Skip(1).FirstOrDefault() == "fr-FR");
+    }
+
+    public static async Task InstallSoftware_FallsBackWhenNoFrenchInstaller()
+    {
+        using var env = new TestEnv();
+        var item = new SoftwareItem { Name = "VLC media player", WingetId = "VideoLAN.VLC" };
+        env.Processes
+            .On(s => IsTool(s, "winget.exe") && s.Arguments.Contains("--locale"), unchecked((int)0x8A150010))
+            .On(s => IsTool(s, "winget.exe") && !s.Arguments.Contains("--locale"), 0);
+        var r = await PreparationActions.InstallSoftware(env.Context(), new[] { item });
+        Assert.Equal(ActionStatus.Reussi, r.Status);
+        Assert.Equal(2, env.Processes.CallsTo("winget.exe").Count());
+        Assert.Contains("pas d'installateur français", env.Sink.AllText);
     }
 
     public static async Task Office_InvalidKey_IsRejectedBeforeAnything()

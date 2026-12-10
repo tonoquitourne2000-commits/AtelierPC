@@ -40,6 +40,8 @@ MODE LABO (récupération de données)
 
 NOUVEAUTÉS DE LA VERSION 2
   - Office : Microsoft 365 Personnel par défaut, sans clé ; autres éditions au choix.
+  - Tout en français : installateurs demandés en français (Firefox français par défaut,
+    Office en français), noms des capteurs traduits.
   - Préparation : vérification de compatibilité Windows 11 et mise à niveau
     (ex. 23H2 -> 26H2) par Windows Update. Aucune exigence matérielle n'est contournée.
     Pensez à « Retirer la cible » une fois la mise à niveau terminée.

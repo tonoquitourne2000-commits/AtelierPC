@@ -116,8 +116,8 @@ public sealed class SensorService : IDisposable
     {
         var temps = list.Where(s => s.HardwareKind == kind && s.Type == "Temperature" && s.Value is > 0 and < 150).ToList();
         if (temps.Count == 0) return null;
-        if (preferName is not null && temps.FirstOrDefault(t => t.Name.Equals(preferName, StringComparison.OrdinalIgnoreCase)) is { } p) return p.Value;
-        var package = temps.FirstOrDefault(t => t.Name.Contains("Package", StringComparison.OrdinalIgnoreCase) || t.Name.Contains("Tctl", StringComparison.OrdinalIgnoreCase));
+        if (preferName is not null && temps.FirstOrDefault(t => t.Name.Equals(Core.Diagnostics.SensorNames.French(preferName), StringComparison.OrdinalIgnoreCase)) is { } p) return p.Value;
+        var package = temps.FirstOrDefault(t => t.Name.Contains("boîtier", StringComparison.OrdinalIgnoreCase) || t.Name.Contains("Tctl", StringComparison.OrdinalIgnoreCase));
         return package?.Value ?? temps.Max(t => t.Value);
     }
 
@@ -128,7 +128,7 @@ public sealed class SensorService : IDisposable
         {
             var type = s.SensorType.ToString();
             if (type is not ("Temperature" or "Load" or "Clock" or "Fan" or "Power" or "Voltage" or "Data" or "Level" or "Control")) continue;
-            list.Add(new SensorSample(s.Identifier.ToString(), root.Name, kind, s.Name, type, s.Value, s.Min, s.Max));
+            list.Add(new SensorSample(s.Identifier.ToString(), root.Name, kind, Core.Diagnostics.SensorNames.French(s.Name), type, s.Value, s.Min, s.Max));
         }
     }
 

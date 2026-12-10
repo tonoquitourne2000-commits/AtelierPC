@@ -109,11 +109,19 @@ public static class PreparationActions
 
     // --- Logiciels -----------------------------------------------------------
 
-    public static IReadOnlyList<string> WingetInstallArgs(string id) => new[]
+    /// <summary>Langue demandée aux installateurs (winget choisit l'installateur français quand le paquet en propose un).</summary>
+    public const string InstallLocale = "fr-FR";
+
+    public static IReadOnlyList<string> WingetInstallArgs(string id, string? locale = InstallLocale)
     {
-        "install", "--id", id, "--exact", "--source", "winget", "--silent",
-        "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity",
-    };
+        var args = new List<string>
+        {
+            "install", "--id", id, "--exact", "--source", "winget", "--silent",
+            "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity",
+        };
+        if (!string.IsNullOrEmpty(locale)) { args.Add("--locale"); args.Add(locale); }
+        return args;
+    }
 
     public static readonly IReadOnlyList<string> WingetUpgradeAllArgs = new[]
     {
@@ -141,6 +149,12 @@ public static class PreparationActions
             }
             ctx.Step($"Installation de {item.Name} ({i + 1}/{items.Count})", 100.0 * i / items.Count);
             var o = await ctx.Exec(new ProcessSpec(winget, WingetInstallArgs(item.WingetId)) { Encoding = OutputEncoding.Utf8, Timeout = TimeSpan.FromMinutes(30) }).ConfigureAwait(false);
+            if (!o.Simulated && o.ExitCode == ExitCodes.WingetNoApplicableInstaller)
+            {
+                // Pas d'installateur marqué « français » : l'installateur unique du paquet suit en général la langue de Windows.
+                ctx.Info($"{item.Name} : pas d'installateur français distinct, installation standard (langue de Windows).");
+                o = await ctx.Exec(new ProcessSpec(winget, WingetInstallArgs(item.WingetId, locale: null)) { Encoding = OutputEncoding.Utf8, Timeout = TimeSpan.FromMinutes(30) }).ConfigureAwait(false);
+            }
             var r = o.Simulated ? ActionResult.Ok($"{item.Name} : simulé.") : ExitCodes.WingetPackage(o.ExitCode, item.Name);
             Report(ctx, r);
             results.Add(r);

@@ -116,7 +116,7 @@ public sealed class AppSettings
     public OfficeSettings Office { get; set; } = new();
     public WindowsSettings Windows { get; set; } = new();
 
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     /// <summary>Éditions Office proposées par défaut (Microsoft 365 Personnel en premier).</summary>
     public static List<OfficeProduct> DefaultOfficeProducts() => new()
@@ -138,22 +138,47 @@ public sealed class AppSettings
         if (Version >= CurrentVersion) return false;
         Office ??= new OfficeSettings();
         Office.Products ??= new List<OfficeProduct>();
-        // V1 → V2 : ajout de Microsoft 365 et d'Office 2024 en tête de liste.
-        var missing = DefaultOfficeProducts()
-            .Where(d => d.KeyNeeded == false && !Office.Products.Any(p => string.Equals(p?.ProductId, d.ProductId, StringComparison.OrdinalIgnoreCase)))
-            .ToList();
-        Office.Products.InsertRange(0, missing);
+        if (Version < 2)
+        {
+            // V1 → V2 : ajout de Microsoft 365 et d'Office 2024 en tête de liste.
+            var missing = DefaultOfficeProducts()
+                .Where(d => d.KeyNeeded == false && !Office.Products.Any(p => string.Equals(p?.ProductId, d.ProductId, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+            Office.Products.InsertRange(0, missing);
+        }
+        if (Version < 3)
+        {
+            // V2 → V3 : versions françaises des logiciels Mozilla (le paquet « Mozilla.Firefox » s'installe en anglais).
+            Software ??= new List<SoftwareItem>();
+            foreach (var item in Software.Where(i => i is not null))
+            {
+                if (FrenchPackages.TryGetValue(item.WingetId ?? string.Empty, out var fr))
+                {
+                    item.WingetId = fr.Id;
+                    if (string.Equals(item.Name, fr.OldName, StringComparison.OrdinalIgnoreCase)) item.Name = fr.NewName;
+                }
+            }
+        }
         Windows ??= new WindowsSettings();
         Version = CurrentVersion;
         return true;
     }
+
+    /// <summary>Paquets winget qui existent en version française distincte (l'original s'installe en anglais).</summary>
+    public static readonly IReadOnlyDictionary<string, (string Id, string OldName, string NewName)> FrenchPackages =
+        new Dictionary<string, (string, string, string)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Mozilla.Firefox"] = ("Mozilla.Firefox.fr", "Mozilla Firefox", "Mozilla Firefox (français)"),
+            ["Mozilla.Firefox.ESR"] = ("Mozilla.Firefox.ESR.fr", "Mozilla Firefox ESR", "Mozilla Firefox ESR (français)"),
+            ["Mozilla.Thunderbird"] = ("Mozilla.Thunderbird.fr", "Mozilla Thunderbird", "Mozilla Thunderbird (français)"),
+        };
 
     public static AppSettings CreateDefault() => new()
     {
         Version = CurrentVersion,
         Software =
         {
-            new SoftwareItem { Name = "Mozilla Firefox", WingetId = "Mozilla.Firefox" },
+            new SoftwareItem { Name = "Mozilla Firefox (français)", WingetId = "Mozilla.Firefox.fr" },
             new SoftwareItem { Name = "VLC media player", WingetId = "VideoLAN.VLC" },
             new SoftwareItem { Name = "7-Zip", WingetId = "7zip.7zip" },
         },

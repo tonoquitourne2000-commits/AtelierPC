@@ -656,6 +656,17 @@ public static class OfficeV2Tests
         Assert.Equal(5, v1.Office.Products.Count);
         Assert.Equal("26H2", v1.Windows.TargetVersion);
         Assert.False(v1.Migrate());
+
+        // V2 → V3 : Firefox anglais remplacé par la version française, logiciels personnalisés intacts.
+        var v2 = new AppSettings { Version = 2 };
+        v2.Software.Clear();
+        v2.Software.Add(new SoftwareItem { Name = "Mozilla Firefox", WingetId = "Mozilla.Firefox", Default = true });
+        v2.Software.Add(new SoftwareItem { Name = "Notepad++", WingetId = "Notepad++.Notepad++" });
+        Assert.True(v2.Migrate());
+        Assert.Equal("Mozilla.Firefox.fr", v2.Software[0].WingetId);
+        Assert.Equal("Mozilla Firefox (français)", v2.Software[0].Name);
+        Assert.True(v2.Software[0].Default);
+        Assert.Equal("Notepad++.Notepad++", v2.Software[1].WingetId);
     }
 
     public static async Task Microsoft365_InstallsWithoutKey()
@@ -690,5 +701,30 @@ public static class OfficeV2Tests
             Assert.True(all.Any(a => a.Id == id), $"Action absente : {id}");
         // Les analyses de récupération sont en lecture seule.
         Assert.True(all.Where(a => a.Id is DiskActions.SmartId or DiskActions.QuickScanId or DiskActions.FullScanId).All(a => a.Risk == RiskLevel.SansRisque));
+    }
+}
+
+public static class FrenchTextTests
+{
+    public static void SensorNames_AreTranslated()
+    {
+        Assert.Equal("Processeur (boîtier)", SensorNames.French("CPU Package"));
+        Assert.Equal("Cœur 3", SensorNames.French("CPU Core #3"));
+        Assert.Equal("Cœur 2 (marge avant TjMax)", SensorNames.French("CPU Core #2 Distance to TjMax"));
+        Assert.Equal("Ventilateur 2", SensorNames.French("Fan #2"));
+        Assert.Equal("GPU (point chaud)", SensorNames.French("GPU Hot Spot"));
+        Assert.Equal("Mémoire utilisée", SensorNames.French("Memory Used"));
+        Assert.Equal("Usure", SensorNames.French("Degradation Level"));
+        Assert.Equal("Nom inconnu", SensorNames.French("Nom inconnu"));
+    }
+
+    public static void OfficeAndWindows_AreFrench()
+    {
+        var s = AppSettings.CreateDefault();
+        Assert.Equal("fr-fr", s.Office.Language);
+        Assert.Contains("fr-fr", UpgradeActions.DownloadPage);
+        Assert.Equal("Mozilla.Firefox.fr", s.Software[0].WingetId);
+        Assert.True(PreparationActions.WingetInstallArgs("VideoLAN.VLC").Contains("fr-FR"));
+        Assert.False(PreparationActions.WingetInstallArgs("VideoLAN.VLC", null).Contains("--locale"));
     }
 }

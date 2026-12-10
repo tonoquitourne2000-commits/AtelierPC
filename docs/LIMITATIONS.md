@@ -50,6 +50,16 @@
 - **smartctl** est un logiciel libre sous licence GPL v2 livré sans modification dans `Outils\smartmontools\`, avec sa licence
   et l'offre de code source (`SOURCE_OFFER.txt`).
 
+## Langue des installateurs
+
+- Les logiciels sont installés en français quand c'est possible : AtelierPC demande l'installateur français à winget et utilise
+  le paquet français de Firefox (`Mozilla.Firefox.fr`). Un paquet qui ne propose qu'un installateur unique s'installe dans la
+  langue de Windows (VLC, 7-Zip…) ; un logiciel publié uniquement en anglais reste en anglais.
+- Office s'installe en français (`fr-fr` dans `settings.json`) ; les mises à niveau de Windows gardent la langue installée.
+- L'installateur du pilote PawnIO n'existe qu'en anglais (fenêtre de quelques secondes).
+- Les noms des capteurs sont traduits ; un capteur rare non traduit garde son nom d'origine. Quelques messages d'erreur
+  techniques renvoyés par Windows ou .NET peuvent apparaître en anglais dans le journal.
+
 ## Sécurité et distribution
 
 - **Exécutable non signé** : Windows SmartScreen affiche « éditeur inconnu » au premier lancement. Un certificat de signature
