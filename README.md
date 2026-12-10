@@ -1,6 +1,6 @@
 # AtelierPC
 
-Outil du technicien **FH Informatique 54** : préparation de poste, maintenance, diagnostic complet et note du PC,
+Outil du technicien : préparation de poste, maintenance, diagnostic complet et note du PC,
 capteurs et tests de performances, récupération de données et personnalisation de Windows 10 / 11, depuis une clé USB.
 
 **Version 2** : Office Microsoft 365 sans clé, mise à niveau de Windows (ex. 23H2 → 26H2), diagnostic complet façon UserDiag,
@@ -8,7 +8,7 @@ note du PC sur 100, Matériel et capteurs, Tests et benchmarks (processeur, mém
 santé SMART et analyses de surface en lecture seule, sauvetage de données, programmes au démarrage.
 
 AtelierPC remplace et fusionne quatre anciens outils : le kit USB PowerShell, le script
-« Maintenance V10 », `FH_Maintenance_Windows.exe` et `Menu_Clic_Droit_FH_Informatique_54.exe`.
+« Maintenance V10 »
 
 ---
 
