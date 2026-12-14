@@ -1,0 +1,127 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:AtelierPC.Controls" xmlns:vm="clr-namespace:AtelierPC.ViewModels">
+  <c:BoolToVisibilityConverter x:Key="Visible" />
+  <c:EqualsConverter x:Key="Equals" />
+  <c:WidthToColumnsConverter x:Key="Columns" />
+  <DataTemplate x:Key="RiskBadge" DataType="{x:Type vm:ActionCardViewModel}">
+    <Border Name="B" Style="{DynamicResource Badge}" Background="{DynamicResource Badge.Mod.Bg}">
+      <TextBlock Name="T" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Badge.Mod.Fg}" Text="{Binding RiskText}" />
+    </Border>
+    <DataTemplate.Triggers>
+      <DataTrigger Value="safe" Binding="{Binding RiskKind}">
+        <Setter TargetName="B" Value="{DynamicResource Badge.Safe.Bg}" Property="Border.Background" />
+        <Setter TargetName="T" Value="{DynamicResource Badge.Safe.Fg}" Property="TextBlock.Foreground" />
+      </DataTrigger>
+      <DataTrigger Value="sens" Binding="{Binding RiskKind}">
+        <Setter TargetName="B" Value="{DynamicResource Badge.Sens.Bg}" Property="Border.Background" />
+        <Setter TargetName="T" Value="{DynamicResource Badge.Sens.Fg}" Property="TextBlock.Foreground" />
+      </DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+  <DataTemplate x:Key="ActionCard" DataType="{x:Type vm:ActionCardViewModel}">
+    <Border Name="Root" Style="{DynamicResource Card}" Margin="0,0,14,14">
+      <DockPanel LastChildFill="True">
+        <DockPanel Dock="Top" Margin="0,0,0,8">
+          <ContentControl DockPanel.Dock="Right" Margin="12,1,0,0" Focusable="False" ContentTemplate="{StaticResource RiskBadge}" Content="{Binding}" />
+          <TextBlock Style="{DynamicResource Text.H3}" Text="{Binding Title}" />
+        </DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+          <WrapPanel Orientation="Horizontal">
+            <Button Style="{DynamicResource Btn.Secondary}" MinHeight="36" Padding="14,0" Margin="0,0,8,0" Content="{Binding RunLabel}" Command="{Binding RunCommand}" AutomationProperties.Name="{Binding Title}" />
+            <Button Style="{DynamicResource Btn.Ghost}" Content="{Binding UndoLabel}" Command="{Binding UndoCommand}" Visibility="{Binding HasUndo, Converter={StaticResource Visible}}" />
+            <TextBlock Text="En cours…" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="4,0,0,0" Visibility="{Binding IsRunning, Converter={StaticResource Visible}}" />
+          </WrapPanel>
+          <TextBlock Name="Result" Style="{DynamicResource Text.Muted}" Margin="0,10,0,0" Text="{Binding LastResult}" Visibility="{Binding HasLastResult, Converter={StaticResource Visible}}" />
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Style="{DynamicResource Text.Muted}" Text="{Binding Description}" />
+          <WrapPanel Margin="0,8,0,0">
+            <TextBlock FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" Margin="0,0,14,0" Text="{Binding State}" Visibility="{Binding HasState, Converter={StaticResource Visible}}" />
+            <TextBlock FontSize="12.5" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,14,0" Text="{Binding Duration}" Visibility="{Binding HasDuration, Converter={StaticResource Visible}}" />
+            <TextBlock FontSize="12.5" Foreground="{DynamicResource Text.Secondary}" TextWrapping="Wrap" Text="{Binding Note}" Visibility="{Binding HasNote, Converter={StaticResource Visible}}" />
+          </WrapPanel>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <DataTemplate.Triggers>
+      <DataTrigger Value="ok" Binding="{Binding LastResultKind}">
+        <Setter TargetName="Result" Value="{DynamicResource Status.Ok}" Property="TextBlock.Foreground" />
+      </DataTrigger>
+      <DataTrigger Value="warn" Binding="{Binding LastResultKind}">
+        <Setter TargetName="Result" Value="{DynamicResource Status.Warn}" Property="TextBlock.Foreground" />
+      </DataTrigger>
+      <DataTrigger Value="error" Binding="{Binding LastResultKind}">
+        <Setter TargetName="Result" Value="{DynamicResource Status.Error}" Property="TextBlock.Foreground" />
+      </DataTrigger>
+      <DataTrigger Value="True" Binding="{Binding IsRunning}">
+        <Setter TargetName="Root" Value="{DynamicResource Accent}" Property="Border.BorderBrush" />
+      </DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+  <DataTemplate x:Key="WarningLine">
+    <Border Background="{DynamicResource Status.Warn.Bg}" CornerRadius="8" Padding="12,9" Margin="0,0,0,8">
+      <DockPanel>
+        <c:IconView Data="{DynamicResource Icon.Warning}" Foreground="{DynamicResource Status.Warn}" Width="18" Height="18" DockPanel.Dock="Left" Margin="0,0,10,0" VerticalAlignment="Top" />
+        <TextBlock Style="{DynamicResource Text.Body}" Foreground="{DynamicResource Status.Warn}" FontSize="13" Text="{Binding}" />
+      </DockPanel>
+    </Border>
+  </DataTemplate>
+  <DataTemplate x:Key="LiveLogLine" DataType="{x:Type vm:LiveLogLine}">
+    <DockPanel Margin="0,1">
+      <TextBlock Foreground="{DynamicResource Log.Muted}" FontFamily="{DynamicResource Font.Mono}" FontSize="11.5" DockPanel.Dock="Left" Margin="0,0,8,0" Text="{Binding Time}" />
+      <TextBlock Name="T" Foreground="{DynamicResource Log.Text}" FontFamily="{DynamicResource Font.Mono}" FontSize="11.5" TextWrapping="Wrap" Text="{Binding Text}" />
+    </DockPanel>
+    <DataTemplate.Triggers>
+      <DataTrigger Value="ok" Binding="{Binding Kind}">
+        <Setter TargetName="T" Value="{DynamicResource Log.Ok}" Property="TextBlock.Foreground" />
+      </DataTrigger>
+      <DataTrigger Value="warn" Binding="{Binding Kind}">
+        <Setter TargetName="T" Value="{DynamicResource Log.Warn}" Property="TextBlock.Foreground" />
+      </DataTrigger>
+      <DataTrigger Value="error" Binding="{Binding Kind}">
+        <Setter TargetName="T" Value="{DynamicResource Log.Error}" Property="TextBlock.Foreground" />
+      </DataTrigger>
+      <DataTrigger Value="cmd" Binding="{Binding Kind}">
+        <Setter TargetName="T" Value="{DynamicResource Log.Cmd}" Property="TextBlock.Foreground" />
+      </DataTrigger>
+      <DataTrigger Value="muted" Binding="{Binding Kind}">
+        <Setter TargetName="T" Value="{DynamicResource Log.Muted}" Property="TextBlock.Foreground" />
+      </DataTrigger>
+      <DataTrigger Value="start" Binding="{Binding Kind}">
+        <Setter TargetName="T" Property="TextBlock.Foreground" Value="#FAFAFC" />
+        <Setter TargetName="T" Property="TextBlock.FontWeight" Value="Bold" />
+      </DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+  <DataTemplate x:Key="CheckRowTemplate" DataType="{x:Type vm:CheckRow}">
+    <Border BorderBrush="{DynamicResource Border.Card}" BorderThickness="0,1,0,0" Padding="0,10">
+      <DockPanel>
+        <Border Name="Pill" DockPanel.Dock="Left" Style="{DynamicResource Badge}" MinWidth="82" Margin="0,1,14,0" Background="{DynamicResource Badge.Mod.Bg}">
+          <TextBlock Name="PillText" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource Badge.Mod.Fg}" Text="{Binding StatusLabel}" />
+        </Border>
+        <StackPanel>
+          <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" TextWrapping="Wrap" Text="{Binding Title}" />
+          <TextBlock Style="{DynamicResource Text.Muted}" Margin="0,2,0,0" Text="{Binding Detail}" />
+          <TextBlock FontSize="13" Foreground="{DynamicResource Link}" TextWrapping="Wrap" Margin="0,3,0,0" Text="{Binding Advice}" Visibility="{Binding HasAdvice, Converter={StaticResource Visible}}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <DataTemplate.Triggers>
+      <DataTrigger Value="ok" Binding="{Binding Kind}">
+        <Setter TargetName="Pill" Value="{DynamicResource Status.Ok.Bg}" Property="Border.Background" />
+        <Setter TargetName="PillText" Value="{DynamicResource Status.Ok}" Property="TextBlock.Foreground" />
+      </DataTrigger>
+      <DataTrigger Value="warn" Binding="{Binding Kind}">
+        <Setter TargetName="Pill" Value="{DynamicResource Status.Warn.Bg}" Property="Border.Background" />
+        <Setter TargetName="PillText" Value="{DynamicResource Status.Warn}" Property="TextBlock.Foreground" />
+      </DataTrigger>
+      <DataTrigger Value="error" Binding="{Binding Kind}">
+        <Setter TargetName="Pill" Value="{DynamicResource Status.Error.Bg}" Property="Border.Background" />
+        <Setter TargetName="PillText" Value="{DynamicResource Status.Error}" Property="TextBlock.Foreground" />
+      </DataTrigger>
+    </DataTemplate.Triggers>
+  </DataTemplate>
+  <ItemsPanelTemplate x:Key="CardGrid">
+    <UniformGrid Columns="{Binding ActualWidth, ConverterParameter=400, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource Columns}}" />
+  </ItemsPanelTemplate>
+</ResourceDictionary>

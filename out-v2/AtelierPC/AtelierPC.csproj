@@ -1,0 +1,92 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>AtelierPC</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>True</UseWPF>
+    <TargetFramework>net10.0-windows7.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>14.0</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+    <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ApplicationDefinition Remove="AtelierPC\App.xaml" />
+    <ApplicationDefinition Include="AtelierPC\App.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="app.xaml" />
+    <Page Remove="AtelierPC.Dialogs\ChecksDialog.xaml" />
+    <Page Remove="AtelierPC.Dialogs\ConfirmDialog.xaml" />
+    <Page Remove="AtelierPC.Dialogs\OfficeDialog.xaml" />
+    <Page Remove="AtelierPC.Dialogs\SecretsDialog.xaml" />
+    <Page Remove="AtelierPC.Dialogs\TechnicianDialog.xaml" />
+    <Page Remove="AtelierPC.Views\ActionsPageView.xaml" />
+    <Page Remove="AtelierPC.Views\DiagnosticView.xaml" />
+    <Page Remove="AtelierPC.Views\HomeView.xaml" />
+    <Page Remove="AtelierPC.Views\LogsView.xaml" />
+    <Page Remove="AtelierPC.Views\MaintenanceView.xaml" />
+    <Page Remove="AtelierPC.Views\PreparationView.xaml" />
+    <Page Remove="AtelierPC.Views\RecoveryView.xaml" />
+    <Page Remove="AtelierPC.Views\ScoreView.xaml" />
+    <Page Remove="AtelierPC.Views\SensorsView.xaml" />
+    <Page Remove="AtelierPC.Views\SettingsView.xaml" />
+    <Page Remove="AtelierPC.Views\TestsView.xaml" />
+    <Page Remove="AtelierPC\MainWindow.xaml" />
+    <Page Remove="themes\controls.xaml" />
+    <Page Remove="themes\dark.xaml" />
+    <Page Remove="themes\light.xaml" />
+    <Page Remove="themes\templates.xaml" />
+    <Page Include="AtelierPC.Dialogs\ChecksDialog.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="dialogs/checksdialog.xaml" />
+    <Page Include="AtelierPC.Dialogs\ConfirmDialog.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="dialogs/confirmdialog.xaml" />
+    <Page Include="AtelierPC.Dialogs\OfficeDialog.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="dialogs/officedialog.xaml" />
+    <Page Include="AtelierPC.Dialogs\SecretsDialog.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="dialogs/secretsdialog.xaml" />
+    <Page Include="AtelierPC.Dialogs\TechnicianDialog.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="dialogs/techniciandialog.xaml" />
+    <Page Include="AtelierPC.Views\ActionsPageView.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="views/actionspageview.xaml" />
+    <Page Include="AtelierPC.Views\DiagnosticView.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="views/diagnosticview.xaml" />
+    <Page Include="AtelierPC.Views\HomeView.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="views/homeview.xaml" />
+    <Page Include="AtelierPC.Views\LogsView.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="views/logsview.xaml" />
+    <Page Include="AtelierPC.Views\MaintenanceView.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="views/maintenanceview.xaml" />
+    <Page Include="AtelierPC.Views\PreparationView.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="views/preparationview.xaml" />
+    <Page Include="AtelierPC.Views\RecoveryView.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="views/recoveryview.xaml" />
+    <Page Include="AtelierPC.Views\ScoreView.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="views/scoreview.xaml" />
+    <Page Include="AtelierPC.Views\SensorsView.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="views/sensorsview.xaml" />
+    <Page Include="AtelierPC.Views\SettingsView.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="views/settingsview.xaml" />
+    <Page Include="AtelierPC.Views\TestsView.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="views/testsview.xaml" />
+    <Page Include="AtelierPC\MainWindow.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="mainwindow.xaml" />
+    <Page Include="themes\controls.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="themes/controls.xaml" />
+    <Page Include="themes\dark.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="themes/dark.xaml" />
+    <Page Include="themes\light.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="themes/light.xaml" />
+    <Page Include="themes\templates.xaml" Generator="MSBuild:Compile" SubType="Designer" LogicalName="themes/templates.xaml" />
+    <Resource Remove="assets\atelierpc.ico" />
+    <Resource Remove="assets\logo.png" />
+    <Resource Include="assets\atelierpc.ico" LogicalName="assets/atelierpc.ico" />
+    <Resource Include="assets\logo.png" LogicalName="assets/logo.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="AtelierPC.Core">
+      <HintPath>dlls-v2/AtelierPC.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Vortice.DXGI">
+      <HintPath>dlls/Vortice.DXGI.dll</HintPath>
+    </Reference>
+    <Reference Include="SharpGen.Runtime">
+      <HintPath>dlls/SharpGen.Runtime.dll</HintPath>
+    </Reference>
+    <Reference Include="Vortice.DirectX">
+      <HintPath>dlls/Vortice.DirectX.dll</HintPath>
+    </Reference>
+    <Reference Include="Vortice.Direct3D11">
+      <HintPath>dlls/Vortice.Direct3D11.dll</HintPath>
+    </Reference>
+    <Reference Include="LibreHardwareMonitorLib">
+      <HintPath>dlls/LibreHardwareMonitorLib.dll</HintPath>
+    </Reference>
+    <Reference Include="Vortice.D3DCompiler">
+      <HintPath>dlls/Vortice.D3DCompiler.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
