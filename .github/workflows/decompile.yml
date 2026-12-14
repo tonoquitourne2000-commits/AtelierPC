@@ -15,20 +15,21 @@ jobs:
             8.0.x
             10.0.x
       - name: ILSpy
-        if: hashFiles('out/AtelierPC/AtelierPC.csproj') == ''
+        if: hashFiles('out-v2/AtelierPC/AtelierPC.csproj') == ''
         shell: pwsh
         run: |
           dotnet tool install -g ilspycmd
           ilspycmd --version
-          ilspycmd -p -o out/AtelierPC.Core -r dlls dlls/AtelierPC.Core.dll
-          ilspycmd -p -o out/AtelierPC -r dlls dlls/AtelierPC.dll
+          Copy-Item dlls-v2/*.dll dlls-v2-ref -ErrorAction SilentlyContinue
+          ilspycmd -p -o out-v2/AtelierPC.Core -r dlls dlls-v2/AtelierPC.Core.dll
+          ilspycmd -p -o out-v2/AtelierPC -r dlls dlls-v2/AtelierPC.dll
           Get-ChildItem out -Recurse | Measure-Object | Select-Object Count
       - name: Envoyer les sources sur la branche
-        if: hashFiles('out/AtelierPC/AtelierPC.csproj') != ''
+        if: hashFiles('out-v2/AtelierPC/AtelierPC.csproj') != ''
         shell: pwsh
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add out
+          git add out-v2
           git commit -m "Sources décompilées [skip ci]"
           git push
