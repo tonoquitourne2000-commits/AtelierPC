@@ -13,6 +13,8 @@ public static class PreparationActions
 
     public static IEnumerable<ActionDefinition> Create()
     {
+        yield return PackageActions.Create(remove: false);
+        yield return PackageActions.Create(remove: true);
         yield return new ActionDefinition
         {
             Id = ActionIds.StandardPreparation,
@@ -142,7 +144,8 @@ public static class PreparationActions
         {
             ctx.Token.ThrowIfCancellationRequested();
             var item = items[i];
-            if (!AppSettings.IsValidWingetId(item.WingetId))
+            // Un identifiant ne doit jamais commencer par « - » (il serait lu comme une option de winget).
+            if (!AppSettings.IsValidWingetId(item.WingetId) || !char.IsAsciiLetterOrDigit(item.WingetId[0]))
             {
                 results.Add(ActionResult.Failed($"{item.Name} : identifiant winget invalide."));
                 continue;
@@ -155,6 +158,7 @@ public static class PreparationActions
                 ctx.Info($"{item.Name} : pas d'installateur français distinct, installation standard (langue de Windows).");
                 o = await ctx.Exec(new ProcessSpec(winget, WingetInstallArgs(item.WingetId, locale: null)) { Encoding = OutputEncoding.Utf8, Timeout = TimeSpan.FromMinutes(30) }).ConfigureAwait(false);
             }
+            ctx.Info($"{item.Name} · WinGet 0x{o.ExitCode:X8}");
             var r = o.Simulated ? ActionResult.Ok($"{item.Name} : simulé.") : ExitCodes.WingetPackage(o.ExitCode, item.Name);
             Report(ctx, r);
             results.Add(r);

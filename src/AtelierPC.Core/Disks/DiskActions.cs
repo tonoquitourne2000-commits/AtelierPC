@@ -13,6 +13,12 @@ namespace AtelierPC.Core.Disks;
 /// <summary>Disque physique avec ses données SMART et leur évaluation.</summary>
 public sealed record DiskHealthEntry(DiskInfo? Disk, SmartReport Smart, SmartEvaluation Evaluation)
 {
+    /// <summary>Évolution depuis le relevé précédent (suivi SMART).</summary>
+    public string Trend { get; init; } = "";
+    /// <summary>Dégradation détectée depuis le relevé précédent.</summary>
+    public bool Alert { get; init; }
+    public List<DrivePoint> History { get; init; } = new();
+
     public string Title => $"{(Disk is null ? "" : $"Disque {Disk.Number} · ")}{Smart.Model ?? Disk?.FriendlyName ?? Smart.DeviceName}";
 }
 
@@ -205,6 +211,9 @@ public static class DiskActions
         if (entries.Count == 0)
             return ActionResult.Warning("Aucun disque n'a répondu aux commandes SMART (adaptateur USB non compatible ou pilote RAID ?).");
 
+        // Suivi dans le temps : un historique par disque (Etat\SuiviSMART), identifié par le PC et le n° de série.
+        DriveTrend.Record(entries, ctx.Paths.StateDir, TrendIdentity(ctx.MachineName), ctx.Now());
+
         foreach (var e in entries)
         {
             var line = $"{e.Title} · {e.Smart.MediaLabel} · état {e.Evaluation.HealthLabel}"
@@ -215,9 +224,12 @@ public static class DiskActions
             {
                 case DiskHealth.Mauvais: ctx.Error(line); break;
                 case DiskHealth.Prudence: ctx.Warn(line); break;
+                case DiskHealth.Inconnu: ctx.Warn(line); break;
                 default: ctx.Ok(line); break;
             }
             foreach (var reason in e.Evaluation.Reasons) ctx.Info("  " + reason);
+            if (e.Alert) ctx.Warn($"  Suivi : {e.Trend}");
+            else if (!string.IsNullOrEmpty(e.Trend)) ctx.Info($"  Suivi : {e.Trend}");
         }
 
         var now = ctx.Now();
@@ -239,15 +251,32 @@ public static class DiskActions
             ? ActionResult.Warning($"{bad.Count} disque(s) en MAUVAIS état : {string.Join(", ", bad.Select(b => b.Title))}. Sauvegarder les données sans attendre.")
             : careful.Count > 0
                 ? ActionResult.Warning($"{careful.Count} disque(s) à surveiller (prudence) : {string.Join(", ", careful.Select(b => b.Title))}.")
-                : ActionResult.Ok($"{entries.Count} disque(s) analysé(s) : tous en bon état.");
+            : entries.Any(e => e.Alert || e.Evaluation.Health == DiskHealth.Inconnu)
+                ? ActionResult.Warning("Évolution à vérifier ou données SMART incomplètes : voir le suivi de chaque disque.")
+                : ActionResult.Ok($"{entries.Count} disque(s) analysé(s) : tous en bon état, aucune alerte SMART.");
         return result with { Data = entries, OutputPath = report };
+    }
+
+    /// <summary>Identité du poste pour le suivi SMART : nom + identifiant de l'installation Windows (vide si illisible).</summary>
+    public static string TrendIdentity(string machine)
+    {
+        if (!OperatingSystem.IsWindows()) return machine;
+        try
+        {
+            var guid = Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography", "MachineGuid", null) as string;
+            return string.IsNullOrWhiteSpace(guid) ? string.Empty : $"{machine}|{guid}";
+        }
+        catch (Exception)
+        {
+            return string.Empty;
+        }
     }
 
     public static string SaveSmartReport(ActionContext ctx, IReadOnlyList<DiskHealthEntry> entries, DateTime now)
     {
         var html = new HtmlReport("Santé des disques", $"{ctx.MachineName} · technicien : {ctx.Technician}", ctx.Settings.Brand.Company);
         AppendSmart(html, entries);
-        var path = Path.Combine(ctx.Paths.ReportFolder(ctx.MachineName, now), $"Sante_disques_{now:HHmm}.html");
+        var path = Path.Combine(ctx.Paths.ReportFolder(ctx.MachineName, now), $"Sante_disques_{now:HHmmss}.html");
         return html.Save(path, now);
     }
 
@@ -260,11 +289,13 @@ public static class DiskActions
             html.Checks(new[]
             {
                 new CheckItem("Disque", $"État : {e.Evaluation.HealthLabel}", ToStatus(e.Evaluation.Health),
-                    e.Evaluation.Reasons.Count == 0 ? "Aucun signe d'usure anormale." : string.Join(" ", e.Evaluation.Reasons),
+                    e.Evaluation.Reasons.Count > 0 ? string.Join(" ", e.Evaluation.Reasons)
+                        : e.Evaluation.Health == DiskHealth.Inconnu ? "Données non disponibles." : "Aucune anomalie SMART signalée.",
                     e.Evaluation.Advice.Count == 0 ? null : string.Join(" ", e.Evaluation.Advice)),
             });
             html.KeyValues(new (string, string?)[]
             {
+                ("Suivi", string.IsNullOrEmpty(e.Trend) ? null : e.Trend),
                 ("Type", s.MediaLabel),
                 ("Modèle", s.Model),
                 ("N° de série", s.Serial),
@@ -277,17 +308,24 @@ public static class DiskActions
                 ("Heures de fonctionnement", s.PowerOnHours is long h ? $"{h.ToString("N0", Fr)} h ({(h / 24.0 / 365).ToString("0.0", Fr)} ans)" : null),
                 ("Mises sous tension", s.PowerCycles?.ToString("N0", Fr)),
             });
+            if (e.History.Count > 1)
+                html.Table(new[] { "12 derniers relevés au plus · tiret = non disponible" },
+                    e.History.TakeLast(12).Reverse().Select(x => ((IReadOnlyList<string>)new[] { x.Describe() }, (CheckStatus?)null)));
             if (s.Nvme is { } n)
             {
-                html.Table(new[] { "Indicateur NVMe", "Valeur" }, new (IReadOnlyList<string>, CheckStatus?)[]
+                (IReadOnlyList<string>, CheckStatus?) Row(string label, string field, Func<string> value, Func<CheckStatus?> status) =>
+                    n.Has(field) ? (new[] { label, value() }, status()) : (new[] { label, "Non disponible" }, null);
+                html.Table(new[] { "Indicateur NVMe", "Valeur" }, new[]
                 {
-                    (new[] { "Avertissement critique", n.CriticalWarning == 0 ? "Aucun" : SmartEvaluator.DescribeCriticalWarning(n.CriticalWarning) }, n.CriticalWarning == 0 ? CheckStatus.Ok : CheckStatus.Probleme),
-                    (new[] { "Réserve disponible", $"{n.AvailableSpare} % (seuil {n.SpareThreshold} %)" }, n.AvailableSpare < n.SpareThreshold ? CheckStatus.Probleme : CheckStatus.Ok),
-                    (new[] { "Usure (durée de vie prévue consommée)", $"{n.PercentageUsed} %" }, n.PercentageUsed >= 90 ? CheckStatus.Attention : CheckStatus.Ok),
-                    (new[] { "Erreurs de données", n.MediaErrors.ToString("N0", Fr) }, n.MediaErrors > 0 ? CheckStatus.Attention : CheckStatus.Ok),
-                    (new[] { "Arrêts brutaux", n.UnsafeShutdowns.ToString("N0", Fr) }, null),
-                    (new[] { "Données lues", $"{n.TerabytesRead.ToString("0.0", Fr)} To" }, null),
-                    (new[] { "Données écrites", $"{n.TerabytesWritten.ToString("0.0", Fr)} To" }, null),
+                    Row("Avertissement critique", "critical_warning", () => n.CriticalWarning == 0 ? "Aucun" : SmartEvaluator.DescribeCriticalWarning(n.CriticalWarning), () => n.CriticalWarning == 0 ? CheckStatus.Ok : CheckStatus.Probleme),
+                    n.Has("available_spare") && n.Has("available_spare_threshold")
+                        ? (new[] { "Réserve disponible", $"{n.AvailableSpare} % (seuil {n.SpareThreshold} %)" }, n.AvailableSpare < n.SpareThreshold ? CheckStatus.Probleme : CheckStatus.Ok)
+                        : (new[] { "Réserve disponible", "Non disponible" }, null),
+                    Row("Usure (durée de vie prévue consommée)", "percentage_used", () => $"{n.PercentageUsed} %", () => n.PercentageUsed >= 90 ? CheckStatus.Attention : CheckStatus.Ok),
+                    Row("Erreurs de données", "media_errors", () => n.MediaErrors.ToString("N0", Fr), () => n.MediaErrors > 0 ? CheckStatus.Attention : CheckStatus.Ok),
+                    Row("Arrêts brutaux", "unsafe_shutdowns", () => n.UnsafeShutdowns.ToString("N0", Fr), () => null),
+                    Row("Données lues", "data_units_read", () => $"{n.TerabytesRead.ToString("0.0", Fr)} To", () => null),
+                    Row("Données écrites", "data_units_written", () => $"{n.TerabytesWritten.ToString("0.0", Fr)} To", () => null),
                 });
             }
             if (s.Attributes.Count > 0)
@@ -380,6 +418,7 @@ public static class DiskActions
             });
             if (result.ErrorOffsets.Count > 0)
                 html.Table(new[] { "Zone illisible (position)", "Secteur" }, result.ErrorOffsets.Take(200).Select(o => ((IReadOnlyList<string>)new[] { $"{o / 1e9:0.000} Go", (o / 512).ToString("N0", Fr) }, (CheckStatus?)CheckStatus.Probleme)));
+            html.SurfaceMap(result.Zones);
             if (smart.Count > 0) AppendSmart(html, smart);
             path = html.Save(Path.Combine(ctx.Paths.ReportFolder(ctx.MachineName, now), $"Surface_disque{n}_{(mode == ScanMode.Rapide ? "rapide" : "complete")}_{now:HHmm}.html"), now);
             ctx.Info($"Rapport : {path}");

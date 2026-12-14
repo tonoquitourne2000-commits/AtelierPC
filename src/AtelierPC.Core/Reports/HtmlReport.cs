@@ -117,6 +117,18 @@ public sealed class HtmlReport
         return this;
     }
 
+    /// <summary>Carte de la surface d'un disque : 256 zones colorées selon le pire résultat observé.</summary>
+    public HtmlReport SurfaceMap(IReadOnlyList<byte> zones)
+    {
+        string[] colors = { "#b6c1cb", "#16875a", "#f0ac36", "#e36c19", "#bc2847" };
+        _body.Append("<h2>Carte de la surface</h2><p>Pire résultat observé par zone : gris = non lue, vert = moins de 200 ms, jaune = 200 à 999 ms, orange = 1 seconde ou plus, rouge = erreur de lecture. Une zone peut n'être lue que partiellement (analyse rapide).</p>")
+             .Append("<div style=\"display:grid;grid-template-columns:repeat(32,1fr);gap:2px;print-color-adjust:exact;-webkit-print-color-adjust:exact\">");
+        for (int i = 0; i < zones.Count; i++)
+            _body.Append("<span title=\"Zone ").Append(i + 1).Append("\" style=\"height:13px;background:").Append(colors[Math.Min(zones[i], (byte)4)]).Append("\"></span>");
+        _body.Append("</div>");
+        return this;
+    }
+
     public HtmlReport Checks(IEnumerable<CheckItem> checks)
     {
         _body.Append("<div class=\"checks\">");

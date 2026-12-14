@@ -11,6 +11,8 @@ public sealed record ActionInputs
     public IReadOnlyList<SoftwareItem>? Software { get; init; }
     public OfficeRequest? Office { get; init; }
     public int? DiskNumber { get; init; }
+    /// <summary>Atelier réseau (pare-feu, DNS, pause des mises à jour).</summary>
+    public WorkshopRequest? Workshop { get; init; }
     /// <summary>Sauvetage de données : dossier à copier.</summary>
     public string? SourceFolder { get; init; }
     /// <summary>Sauvetage de données : dossier qui reçoit la copie.</summary>

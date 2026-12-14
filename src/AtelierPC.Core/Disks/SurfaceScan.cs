@@ -66,8 +66,14 @@ public sealed class ScanResult
     public double AverageMBps => Duration.TotalSeconds > 0 ? BytesRead / 1e6 / Duration.TotalSeconds : 0;
     public double CoveragePercent => DiskBytes > 0 ? Math.Min(100, BytesRead * 100.0 / DiskBytes) : 0;
 
+    /// <summary>Carte de la surface en 256 zones : pire résultat par zone (0 non lue, 1 rapide, 2 lente, 3 très lente, 4 erreur).</summary>
+    public const int ZoneCount = 256;
+    public const byte ZoneError = 4;
+    public byte[] Zones { get; } = new byte[ZoneCount];
+
     public DiskHealth Verdict =>
         Errors > 0 ? DiskHealth.Mauvais
+        : Cancelled ? DiskHealth.Inconnu
         : VerySlowBlocks > 0 || SlowBlocks > Math.Max(5, BlocksRead / 200) ? DiskHealth.Prudence
         : BlocksRead > 0 ? DiskHealth.Bon
         : DiskHealth.Inconnu;
@@ -82,6 +88,7 @@ public sealed class ScanResult
             if (AbortedTooManyErrors) basis += " — arrêtée (trop d'erreurs)";
             return Errors > 0
                 ? $"{basis}. {Errors} zone(s) ILLISIBLE(S) : le disque se dégrade, cloner les données avant toute autre opération."
+                : Cancelled ? $"{basis}. Couverture incomplète."
                 : VerySlowBlocks > 0 ? $"{basis}. {VerySlowBlocks} zone(s) très lente(s) (plus d'1 s) : surface fragile, sauvegarder rapidement."
                 : SlowBlocks > 0 ? $"{basis}. Aucune erreur, {SlowBlocks} zone(s) lente(s)."
                 : $"{basis}. Aucune erreur de lecture.";
@@ -105,6 +112,8 @@ public static class SurfaceScanner
     public static IReadOnlyList<long> PlanOffsets(long diskBytes, ScanMode mode, int blockSize = BlockSize)
     {
         long blocks = diskBytes / blockSize;
+        // Dernier bloc incomplet : lu lui aussi (taille réduite).
+        if (blocks > 0 && diskBytes % blockSize != 0) blocks++;
         if (blocks <= 0) return Array.Empty<long>();
         if (mode == ScanMode.Complete)
         {
@@ -140,11 +149,13 @@ public static class SurfaceScanner
             int length = (int)Math.Min(BlockSize, reader.Length - offset);
             if (length <= 0) continue;
 
+            int zone = (int)Math.Min(ScanResult.ZoneCount - 1, ScanResult.ZoneCount * (double)offset / reader.Length);
             block.Restart();
             try
             {
                 int read = reader.Read(buffer.AsSpan(0, length), offset);
                 block.Stop();
+                if (read != length) throw new IOException("Lecture incomplète.");
                 result.BlocksRead++;
                 result.BytesRead += read;
                 bytesSinceReport += read;
@@ -152,6 +163,7 @@ public static class SurfaceScanner
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 block.Stop();
+                result.Zones[zone] = ScanResult.ZoneError;
                 result.Errors++;
                 if (result.ErrorOffsets.Count < 1000) result.ErrorOffsets.Add(offset);
                 if (result.Errors >= MaxErrorsBeforeAbort) { result.AbortedTooManyErrors = true; break; }
@@ -159,6 +171,7 @@ public static class SurfaceScanner
             }
 
             double ms = block.Elapsed.TotalMilliseconds;
+            result.Zones[zone] = Math.Max(result.Zones[zone], ms >= VerySlowMs ? (byte)3 : ms >= SlowMs ? (byte)2 : (byte)1);
             result.MaxLatencyMs = Math.Max(result.MaxLatencyMs, ms);
             result.LatencyBuckets[ms < 10 ? 0 : ms < 50 ? 1 : ms < SlowMs ? 2 : ms < VerySlowMs ? 3 : 4]++;
             if (ms >= VerySlowMs) result.VerySlowBlocks++;

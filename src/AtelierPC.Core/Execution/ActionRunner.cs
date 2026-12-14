@@ -99,6 +99,21 @@ public sealed class ActionRunner
     /// Contexte de lecture seule pour l'interface (fiche du poste, états) :
     /// rien n'est écrit dans le journal, et le mode simulation n'empêche pas les lectures.
     /// </summary>
+    /// <summary>Contexte pour les outils interactifs (Boîte à outils, Atelier réseau) : journalisé, annulable.</summary>
+    public ActionContext ToolContext(string name, CancellationToken token) => new()
+    {
+        Runner = _processes,
+        Scripts = _scripts,
+        Logger = _logger,
+        Paths = _paths,
+        Settings = _settings(),
+        ActionName = name,
+        MachineName = MachineName,
+        Token = token,
+        Simulation = _simulation(),
+        Tools = _tools,
+    };
+
     public ActionContext CreateReadContext(string name, CancellationToken token = default) => new()
     {
         Runner = _processes,

@@ -1,0 +1,151 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<UserControl x:Class="AtelierPC.Views.ToolboxView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="clr-namespace:AtelierPC.Views;assembly=AtelierPC">
+  <DockPanel Margin="28,22,28,18">
+    <StackPanel DockPanel.Dock="Top">
+      <TextBlock Text="Outils" Style="{StaticResource Text.H1}" />
+      <WrapPanel Margin="0,10,0,6">
+        <Button Style="{StaticResource Btn.Secondary}" Tag="0" Content="Réglages" Click="Page" />
+        <Button Style="{StaticResource Btn.Secondary}" Tag="1" Content="Applications" Click="Page" />
+        <Button Style="{StaticResource Btn.Secondary}" Tag="2" Content="Activité" Click="Page" />
+        <Button Style="{StaticResource Btn.Secondary}" Tag="3" Content="Affichage" Click="Page" />
+        <Button Style="{StaticResource Btn.Secondary}" Tag="4" Content="Nettoyage" Click="Page" />
+        <Button Style="{StaticResource Btn.Secondary}" Tag="5" Content="Sauvegarde" Click="Page" />
+        <Button Style="{StaticResource Btn.Secondary}" Tag="6" Content="OCR et QR" Click="Page" />
+        <Button Style="{StaticResource Btn.Secondary}" Tag="7" Content="Filtrage" Click="Page" />
+      </WrapPanel>
+      <TextBlock Name="Result" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,5,0,10" />
+    </StackPanel>
+    <ScrollViewer Name="Scroll" VerticalScrollBarVisibility="Auto">
+      <Grid Name="Sections">
+        <Border Style="{StaticResource Card}">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Text.H3}" Text="Audit et profils Windows" />
+            <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Text="Réglages du compte actuel. L’analyse compare les valeurs du Registre aux options proposées. Choisissez les lignes à appliquer ou à restaurer. Une nouvelle session peut être nécessaire." />
+            <WrapPanel Margin="0,10">
+              <ComboBox Name="Group" Width="170" SelectionChanged="ChooseGroup" />
+              <Button Style="{StaticResource Btn.Ghost}" Tag="scan" Content="Actualiser" Click="Action" />
+              <Button Style="{StaticResource Btn.Primary}" Tag="apply" Content="Appliquer" Click="Action" />
+              <Button Style="{StaticResource Btn.Secondary}" Tag="undo" Content="Restaurer" Click="Action" />
+              <Button Style="{StaticResource Btn.Ghost}" Tag="export" Content="Exporter le profil" Click="Action" />
+              <Button Style="{StaticResource Btn.Ghost}" Tag="import" Content="Importer" Click="Action" />
+            </WrapPanel>
+            <StackPanel Name="Options" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Text.H3}" Text="Applications Windows facultatives" />
+            <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Text="Analyse du compte actuel. La suppression peut effacer les données locales de l’application. Les paquets système essentiels sont exclus. La réinstallation dépend du Microsoft Store." />
+            <WrapPanel Margin="0,12">
+              <Button Style="{StaticResource Btn.Secondary}" Tag="apps" Content="Analyser les applications" Click="Action" />
+              <Button Style="{StaticResource Btn.Primary}" Tag="remove" Content="Désinstaller la sélection" Click="Action" />
+            </WrapPanel>
+            <StackPanel Name="Packages" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Text.H3}" Text="Processus et services" />
+            <WrapPanel Margin="0,10">
+              <Button Style="{StaticResource Btn.Secondary}" Tag="process" Content="Processus" Click="Action" />
+              <Button Style="{StaticResource Btn.Secondary}" Tag="services" Content="Services" Click="Action" />
+              <Button Style="{StaticResource Btn.Ghost}" Tag="close" Content="Demander la fermeture" Click="Action" />
+              <Button Style="{StaticResource Btn.Ghost}" Tag="startup" Content="Démarrage" Click="Action" />
+            </WrapPanel>
+            <TextBlock Style="{StaticResource Text.Muted}" Text="Filtrer par nom ou PID · cliquez sur un en-tête pour trier" />
+            <TextBox Name="Search" TextChanged="Filter" />
+            <DataGrid Name="Activity" Height="380" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" AutoGenerateColumns="True" EnableRowVirtualization="True" />
+            <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Text="Capture ponctuelle. CPU en pourcentage du temps disponible sur tous les processeurs logiques. La fermeture est réservée aux applications avec fenêtre et reste soumise à leur réponse." />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Text.H3}" Text="Thème automatique de Windows" />
+            <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Text="Horaires locaux au format HH:mm. La programmation reste active tant qu’AtelierPC est ouvert. Le thème de l’atelier reste indépendant." />
+            <WrapPanel Margin="0,12">
+              <TextBlock Style="{StaticResource Text.Muted}" Text="Clair " VerticalAlignment="Center" />
+              <TextBox Name="Light" Text="07:00" Width="80" />
+              <TextBlock Style="{StaticResource Text.Muted}" Text="   Sombre " VerticalAlignment="Center" />
+              <TextBox Name="Dark" Text="20:00" Width="80" />
+              <Button Style="{StaticResource Btn.Primary}" Tag="timer" Content="Programmer" Click="Action" />
+              <Button Style="{StaticResource Btn.Ghost}" Tag="stop" Content="Arrêter" Click="Action" />
+            </WrapPanel>
+            <WrapPanel>
+              <Button Style="{StaticResource Btn.Secondary}" Tag="light" Content="Mode clair" Click="Action" />
+              <Button Style="{StaticResource Btn.Secondary}" Tag="dark" Content="Mode sombre" Click="Action" />
+              <Button Style="{StaticResource Btn.Ghost}" Tag="reset" Content="Restaurer le thème" Click="Action" />
+            </WrapPanel>
+            <TextBlock Name="TimerState" Style="{StaticResource Text.Muted}" />
+            <TextBlock Style="{StaticResource Text.H3}" Text="Luminosité des écrans" Margin="0,22,0,8" />
+            <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Text="Écran interne via WMI et moniteurs compatibles DDC/CI. Relancez la détection après tout branchement." />
+            <Button Style="{StaticResource Btn.Secondary}" Tag="screens" Content="Détecter les écrans" HorizontalAlignment="Left" Margin="0,8" Click="Action" />
+            <ComboBox Name="Screens" DisplayMemberPath="Label" SelectionChanged="PickScreen" />
+            <Slider Name="Level" Minimum="5" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,12" />
+            <WrapPanel>
+              <TextBlock Style="{StaticResource Text.Muted}" VerticalAlignment="Center" Text="{Binding Value, ElementName=Level}" />
+              <Button Style="{StaticResource Btn.Primary}" Tag="level" Content="Appliquer la luminosité (%)" Click="Action" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Text.H3}" Text="Nettoyage sélectif" />
+            <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Text="Fichiers temporaires du compte, à la racine uniquement, et rapports d’erreur locaux datant de plus de sept jours. La liste est limitée aux 2 000 premiers fichiers. Fermez les applications concernées." />
+            <WrapPanel Margin="0,10">
+              <Button Style="{StaticResource Btn.Secondary}" Tag="cleanScan" Content="Analyser" Click="Action" />
+              <Button Style="{StaticResource Btn.Ghost}" Tag="all" Content="Tout sélectionner" Click="Action" />
+              <Button Style="{StaticResource Btn.Primary}" Tag="clean" Content="Supprimer la sélection" Click="Action" />
+            </WrapPanel>
+            <ListBox Name="Files" SelectionMode="Multiple" DisplayMemberPath="Label" Height="370" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Text.H3}" Text="Préférences des logiciels" />
+            <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Text="Fermez les applications avant de copier leurs réglages. Les préférences peuvent contenir des chemins, des secrets ou des commandes. Restaurez uniquement vos sauvegardes de confiance. Les fichiers remplacés sont conservés dans %APPDATA%\AtelierPC." />
+            <StackPanel Name="BackupItems" Margin="0,10" />
+            <WrapPanel>
+              <Button Style="{StaticResource Btn.Primary}" Tag="savePrefs" Content="Sauvegarder…" Click="Action" />
+              <Button Style="{StaticResource Btn.Secondary}" Tag="loadPrefs" Content="Restaurer…" Click="Action" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Text.H3}" Text="Reconnaissance de texte et QR codes" />
+            <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Text="Utilisez une image ou capturez une zone avec Windows + Maj + S, puis choisissez Coller. Traitement local. Le contenu décodé reste du texte." />
+            <WrapPanel Margin="0,10">
+              <Button Style="{StaticResource Btn.Secondary}" Tag="open" Content="Ouvrir une image" Click="Action" />
+              <Button Style="{StaticResource Btn.Secondary}" Tag="paste" Content="Coller une image" Click="Action" />
+              <Button Style="{StaticResource Btn.Primary}" Tag="ocr" Content="Extraire le texte" Click="Action" />
+              <Button Style="{StaticResource Btn.Ghost}" Tag="decode" Content="Lire le QR" Click="Action" />
+            </WrapPanel>
+            <Image Name="Picture" Height="220" Stretch="Uniform" />
+            <TextBox Name="ContentText" AcceptsReturn="True" TextWrapping="Wrap" Height="130" VerticalScrollBarVisibility="Auto" Margin="0,10" />
+            <WrapPanel>
+              <Button Style="{StaticResource Btn.Primary}" Tag="qr" Content="Créer un QR" Click="Action" />
+              <Button Style="{StaticResource Btn.Secondary}" Tag="png" Content="Enregistrer PNG" Click="Action" />
+              <Button Style="{StaticResource Btn.Ghost}" Tag="copy" Content="Copier le texte" Click="Action" />
+              <Button Style="{StaticResource Btn.Ghost}" Tag="clear" Content="Effacer" Click="Action" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Style="{StaticResource Text.H3}" Text="Blocage local des domaines publicitaires" />
+            <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Text="Un domaine exact par ligne. Le fichier hosts est sauvegardé avant modification. Filtrage limité aux noms listés, sans interception HTTPS. Peut gêner certains sites. Pour un filtrage DNS, utilisez aussi AdGuard dans Personnalisation." />
+            <WrapPanel Margin="0,10">
+              <Button Style="{StaticResource Btn.Secondary}" Tag="readHosts" Content="Lire la liste active" Click="Action" />
+              <Button Style="{StaticResource Btn.Ghost}" Tag="preset" Content="Sélection initiale" Click="Action" />
+            </WrapPanel>
+            <TextBox Name="Domains" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Height="260" />
+            <WrapPanel Margin="0,12">
+              <Button Style="{StaticResource Btn.Primary}" Tag="hosts" Content="Appliquer la liste" Click="Action" />
+              <Button Style="{StaticResource Btn.Secondary}" Tag="unhosts" Content="Retirer le bloc AtelierPC" Click="Action" />
+            </WrapPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

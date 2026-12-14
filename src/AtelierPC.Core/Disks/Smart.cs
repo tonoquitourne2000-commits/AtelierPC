@@ -28,6 +28,12 @@ public sealed record NvmeHealth(int CriticalWarning, int AvailableSpare, int Spa
     public const long DataUnitBytes = 512_000;
     public double TerabytesWritten => DataUnitsWritten * (double)DataUnitBytes / 1e12;
     public double TerabytesRead => DataUnitsRead * (double)DataUnitBytes / 1e12;
+
+    /// <summary>Champs absents (ou invalides) dans la sortie de smartctl : leur valeur ci-dessus n'est qu'une valeur par défaut.</summary>
+    public string[] Missing { get; init; } = Array.Empty<string>();
+    public bool Has(string field) => !Missing.Contains(field);
+    /// <summary>Les trois indicateurs indispensables à l'évaluation sont présents.</summary>
+    public bool Complete => Has("critical_warning") && Has("percentage_used") && Has("media_errors");
 }
 
 /// <summary>Données SMART d'un disque, lues dans la sortie JSON de smartctl.</summary>
@@ -141,10 +147,15 @@ public static class SmartParser
             NvmeHealth? nvme = null;
             if (r.TryGetProperty("nvme_smart_health_information_log", out var nv) && nv.ValueKind == JsonValueKind.Object)
             {
+                var nvLog = nv;
                 nvme = new NvmeHealth(
                     Int(nv, "critical_warning") ?? 0, Int(nv, "available_spare") ?? 100, Int(nv, "available_spare_threshold") ?? 0,
                     Int(nv, "percentage_used") ?? 0, Long(nv, "data_units_read") ?? 0, Long(nv, "data_units_written") ?? 0,
-                    Long(nv, "unsafe_shutdowns") ?? 0, Long(nv, "media_errors") ?? 0, Long(nv, "num_err_log_entries") ?? 0);
+                    Long(nv, "unsafe_shutdowns") ?? 0, Long(nv, "media_errors") ?? 0, Long(nv, "num_err_log_entries") ?? 0)
+                {
+                    Missing = NvmeFields.Where(k => Long(nvLog, k) is not long v || v < 0
+                        || (k is "critical_warning" or "available_spare" or "available_spare_threshold" or "percentage_used" && Int(nvLog, k) is null)).ToArray(),
+                };
             }
 
             bool? passed = r.TryGetProperty("smart_status", out var st) && st.TryGetProperty("passed", out var p)
@@ -177,6 +188,12 @@ public static class SmartParser
             };
         }
     }
+
+    private static readonly string[] NvmeFields =
+    {
+        "critical_warning", "available_spare", "available_spare_threshold", "percentage_used",
+        "data_units_read", "data_units_written", "unsafe_shutdowns", "media_errors", "num_err_log_entries",
+    };
 
     /// <summary>Signification des bits du code de sortie de smartctl.</summary>
     public static IReadOnlyList<string> DescribeExitStatus(int status)
@@ -264,8 +281,8 @@ public static class SmartEvaluator
         double? tbw = null;
         if (r.Nvme is { } n)
         {
-            life = Math.Clamp(100 - n.PercentageUsed, 0, 100);
-            tbw = n.TerabytesWritten;
+            if (n.Has("percentage_used")) life = Math.Clamp(100 - n.PercentageUsed, 0, 100);
+            if (n.Has("data_units_written")) tbw = n.TerabytesWritten;
             if (n.CriticalWarning != 0) Worse(DiskHealth.Mauvais, $"Avertissement critique NVMe ({DescribeCriticalWarning(n.CriticalWarning)}).");
             if (n.SpareThreshold > 0 && n.AvailableSpare < n.SpareThreshold) Worse(DiskHealth.Mauvais, $"Réserve de cellules épuisée ({n.AvailableSpare} % < seuil {n.SpareThreshold} %).");
             if (n.PercentageUsed >= 100) Worse(DiskHealth.Mauvais, $"Durée de vie prévue par le fabricant dépassée ({n.PercentageUsed} % utilisés).");
@@ -289,10 +306,11 @@ public static class SmartEvaluator
             if (t >= limit) Worse(DiskHealth.Prudence, $"Température élevée : {t} °C.");
         }
 
-        if (r.Attributes.Count == 0 && r.Nvme is null && r.SmartPassed is null)
+        // « Bon » n'est affirmé que si les données permettent de le dire.
+        if (health == DiskHealth.Bon && (r.Nvme is { Complete: false } || (r.Attributes.Count == 0 && r.Nvme is null && r.SmartPassed is null)))
         {
             health = DiskHealth.Inconnu;
-            reasons.Add("Données SMART indisponibles (souvent un boîtier ou adaptateur USB).");
+            reasons.Add("Données SMART incomplètes ou indisponibles (souvent un boîtier ou adaptateur USB).");
         }
 
         switch (health)

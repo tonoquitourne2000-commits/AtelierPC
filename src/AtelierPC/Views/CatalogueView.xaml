@@ -1,0 +1,71 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<UserControl x:Class="AtelierPC.Views.CatalogueView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="clr-namespace:AtelierPC.Views;assembly=AtelierPC" Loaded="Init">
+  <Border Style="{StaticResource Card}">
+    <StackPanel>
+      <TextBlock Text="Catalogue et profils" Style="{StaticResource Text.H3}" />
+      <TextBlock Text="Sélection indépendante de la préparation standard. Office avec licence reste dans la carte dédiée. Vérifiez le droit d’usage professionnel des logiciels." Style="{StaticResource Text.Muted}" />
+      <WrapPanel Margin="0,10">
+        <ComboBox Name="Profiles" IsEditable="True" Width="200" ToolTip="Saisir un nom pour créer ou dupliquer un profil" />
+        <Button Style="{StaticResource Btn.Ghost}" Tag="load" Content="Charger" Click="Manage" />
+        <Button Style="{StaticResource Btn.Ghost}" Tag="save" Content="Enregistrer sous" Click="Manage" />
+        <Button Style="{StaticResource Btn.Ghost}" Tag="rename" Content="Renommer" Click="Manage" />
+        <Button Style="{StaticResource Btn.Ghost}" Tag="default" Content="Par défaut" Click="Manage" />
+        <Button Style="{StaticResource Btn.Ghost}" Tag="delete" Content="Supprimer" Click="Manage" />
+        <Button Style="{StaticResource Btn.Ghost}" Tag="import" Content="Importer" Click="Manage" />
+        <Button Style="{StaticResource Btn.Ghost}" Tag="export" Content="Exporter" Click="Manage" />
+      </WrapPanel>
+      <WrapPanel>
+        <TextBlock Style="{StaticResource Text.Muted}" Text="Recherche " VerticalAlignment="Center" />
+        <TextBox Name="Query" Width="160" TextChanged="Filter" />
+        <ComboBox Name="Category" Width="155" SelectionChanged="Filter" />
+        <CheckBox Name="Chosen" Content="Sélection" VerticalAlignment="Center" Foreground="{DynamicResource Text.Primary}" Click="Filter" />
+        <Button Style="{StaticResource Btn.Ghost}" Tag="yes" Content="Tout cocher (filtre)" Click="Toggle" />
+        <Button Style="{StaticResource Btn.Ghost}" Content="Tout décocher" Click="Toggle" />
+      </WrapPanel>
+      <ScrollViewer MaxHeight="270" VerticalScrollBarVisibility="Auto">
+        <ItemsControl Name="Rows">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <DockPanel Margin="0,4">
+                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Installer" Click="Install" />
+                <Button DockPanel.Dock="Right" Tag="update" Style="{StaticResource Btn.Ghost}" Content="Mettre à jour" Click="Install" />
+                <Button DockPanel.Dock="Right" Tag="remove" Style="{StaticResource Btn.Ghost}" Content="Retirer…" ToolTip="Désinstaller ce logiciel avec WinGet" Click="Install" />
+                <TextBlock DockPanel.Dock="Right" Width="94" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" Text="{Binding Status}" />
+                <CheckBox VerticalAlignment="Center" IsChecked="{Binding Selected}">
+                  <StackPanel>
+                    <TextBlock Foreground="{DynamicResource Text.Primary}" Text="{Binding Item.Name}" />
+                    <TextBlock Style="{StaticResource Text.Muted}" Text="{Binding Version}" />
+                    <TextBlock Style="{StaticResource Text.Muted}" Text="{Binding Detail}" />
+                  </StackPanel>
+                </CheckBox>
+              </DockPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+      <WrapPanel Margin="0,8">
+        <Button Style="{StaticResource Btn.Primary}" Content="Installer la sélection" Click="Install" />
+        <Button Style="{StaticResource Btn.Secondary}" Tag="update" Content="Mettre à jour la sélection" Click="Install" />
+        <Button Style="{StaticResource Btn.Ghost}" Content="Versions installées" Click="Inventory" />
+        <Button Style="{StaticResource Btn.Secondary}" Tag="retry" Content="Réessayer les échecs" Click="Install" />
+        <Button Style="{StaticResource Btn.Ghost}" Content="Arrêter après celle en cours" Click="Stop" />
+      </WrapPanel>
+      <Expander Header="Préparation personnalisée · glisser les étapes pour réordonner" Foreground="{DynamicResource Text.Primary}" Margin="0,10">
+        <StackPanel>
+          <ListBox Name="Plan" MaxHeight="240" AllowDrop="True" Drop="DropStep">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Left" Text="⠿  " Cursor="SizeAll" MouseMove="DragStep" />
+                  <CheckBox Content="{Binding Label}" IsChecked="{Binding Active}" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ListBox>
+          <Button Content="Exécuter les étapes cochées" Style="{StaticResource Btn.Primary}" Click="Prepare" />
+        </StackPanel>
+      </Expander>
+      <TextBlock Name="Message" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" />
+    </StackPanel>
+  </Border>
+</UserControl>

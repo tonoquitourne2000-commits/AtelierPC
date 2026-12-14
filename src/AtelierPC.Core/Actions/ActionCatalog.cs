@@ -15,6 +15,8 @@ public static class ActionCatalog
             .Concat(Disks.DiskActions.Create())
             .Concat(RecoveryActions.Create())
             .Concat(Bench.BenchActions.Create())
+            .Concat(PrivacyActions.Create())
+            .Concat(WorkshopActions.Create())
             .Concat(PersonalizationActions.Create())
             .ToList();
 
