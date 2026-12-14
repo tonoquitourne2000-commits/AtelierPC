@@ -17,8 +17,8 @@ jobs:
         run: |
           dotnet tool install -g ilspycmd
           ilspycmd --version
-          ilspycmd -p -o out/AtelierPC.Core -r bin bin/AtelierPC.Core.dll
-          ilspycmd -p -o out/AtelierPC -r bin bin/AtelierPC.dll
+          ilspycmd -p -o out/AtelierPC.Core -r dlls dlls/AtelierPC.Core.dll
+          ilspycmd -p -o out/AtelierPC -r dlls dlls/AtelierPC.dll
           Get-ChildItem out -Recurse | Measure-Object | Select-Object Count
       - uses: actions/upload-artifact@v4
         with:
