@@ -173,6 +173,8 @@
                                        Visibility="{Binding SmartCard.HasLastResult, Converter={StaticResource Visible}}" />
                         </StackPanel>
                     </DockPanel>
+                    <CheckBox Margin="0,10,0,4" Foreground="{DynamicResource Text.Primary}" IsChecked="{Binding WatchSmart}"
+                              Content="Suivi automatique : relire toutes les 15 minutes tant que cette page reste ouverte (peut réveiller les disques)" />
                     <ItemsControl ItemsSource="{Binding SmartDisks}" Focusable="False" Margin="0,8,0,0">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -188,6 +190,31 @@
                                         <TextBlock Text="{Binding Reasons}" Style="{StaticResource Text.Body}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" />
                                         <TextBlock Text="{Binding Advice}" FontSize="13" Foreground="{DynamicResource Link}" Margin="0,4,0,0" TextWrapping="Wrap"
                                                    Visibility="{Binding HasAdvice, Converter={StaticResource Visible}}" />
+                                        <TextBlock Text="{Binding Trend}" Foreground="{DynamicResource Accent}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                                   Visibility="{Binding HasTrend, Converter={StaticResource Visible}}" />
+                                        <Expander Header="Suivi du disque : température et historique des relevés" Margin="0,8,0,0" Foreground="{DynamicResource Text.Secondary}"
+                                                  Visibility="{Binding HasTrend, Converter={StaticResource Visible}}">
+                                            <StackPanel Margin="0,6,0,0">
+                                                <TextBlock Style="{StaticResource Text.Muted}" Text="Température (0 à 100 °C) des 48 derniers relevés, du plus ancien au plus récent ; vide = non disponible." />
+                                                <ItemsControl Height="100" HorizontalAlignment="Left" ItemsSource="{Binding Bars}" Margin="0,6,0,6" Focusable="False">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Width="5" Margin="0,0,2,0" VerticalAlignment="Bottom" Background="{DynamicResource Accent}" Height="{Binding Height}" ToolTip="{Binding Hint}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+                                                    <ItemsControl ItemsSource="{Binding History}" Focusable="False">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate><TextBlock Style="{StaticResource Text.Muted}" Margin="0,2" Text="{Binding}" /></DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </ScrollViewer>
+                                            </StackPanel>
+                                        </Expander>
                                         <Expander Header="Détail des attributs" Margin="0,8,0,0" Foreground="{DynamicResource Text.Secondary}">
                                             <ItemsControl ItemsSource="{Binding Attributes}" Focusable="False" Margin="0,6,0,0">
                                                 <ItemsControl.ItemTemplate>

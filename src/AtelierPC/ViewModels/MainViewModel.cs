@@ -20,10 +20,11 @@ using AtelierPC.Services;
 namespace AtelierPC.ViewModels;
 
 /// <summary>Ligne du journal en direct.</summary>
-public sealed record LiveLogLine(string Time, string Text, string Kind);
+/// <summary>Ligne du journal en direct ; <paramref name="Action"/> = opération concernée (filtre des rapports).</summary>
+public sealed record LiveLogLine(string Time, string Text, string Kind, string Action = "");
 
 /// <summary>Modèle de la fenêtre principale : navigation, exécution des actions, bandeaux.</summary>
-public sealed class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : ObservableObject
 {
     public const int MaxLiveLines = 2000;
 
@@ -31,6 +32,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly DispatcherTimer _elapsedTimer;
     private readonly Stopwatch _stopwatch = new();
     private CancellationTokenSource? _cts;
+    private Views.ToolboxView? _toolsView;
 
     public AppServices Services { get; }
     public ObservableCollection<LiveLogLine> LiveLog { get; } = new();
@@ -45,6 +47,7 @@ public sealed class MainViewModel : ObservableObject
     public RecoveryViewModel Recovery { get; }
     public ActionsPageViewModel Personalization { get; }
     public LogsViewModel Logs { get; }
+    public ReportsViewModel Reports { get; }
     public SettingsViewModel Settings { get; }
 
     public MainViewModel(AppServices services)
@@ -71,7 +74,8 @@ public sealed class MainViewModel : ObservableObject
         Tests = new TestsViewModel(this);
         Recovery = new RecoveryViewModel(this);
         Personalization = new ActionsPageViewModel(this, AppPage.Personnalisation, "Personnalisation",
-            "Réglages de confort, tous réversibles. L'état actuel est affiché sur chaque carte.");
+            "Réglages de confort de Windows 10 et 11, applications et confidentialité. L'état actuel est affiché sur chaque carte et tout est réversible.");
+        Reports = new ReportsViewModel(this);
         Logs = new LogsViewModel(this);
         Settings = new SettingsViewModel(this);
 
@@ -100,6 +104,8 @@ public sealed class MainViewModel : ObservableObject
         {
             if (!Set(ref _currentPageKey, value)) return;
             if (value != "capteurs") Sensors.Stop();
+            if (value != "recuperation") Recovery.WatchSmart = false;
+            if (value == "rapports") _ = Reports.RefreshAsync();
             CurrentPage = value switch
             {
                 "preparation" => Preparation,
@@ -111,6 +117,8 @@ public sealed class MainViewModel : ObservableObject
                 "recuperation" => Recovery,
                 "personnalisation" => Personalization,
                 "journaux" => Logs,
+                "rapports" => Reports,
+                "outils" => _toolsView ??= new Views.ToolboxView(this),
                 "parametres" => Settings,
                 _ => Home,
             };
@@ -305,7 +313,9 @@ public sealed class MainViewModel : ObservableObject
             LogLevel.End => $"■ {e.Action} : {e.Message}",
             _ => e.Message,
         };
-        LiveLog.Add(new LiveLogLine(e.Time.ToString("HH:mm:ss"), text, kind));
+        var line = new LiveLogLine(e.Time.ToString("HH:mm:ss"), text, kind, e.Action);
+        LiveLog.Add(line);
+        Reports.Add(e, line);
         while (LiveLog.Count > MaxLiveLines) LiveLog.RemoveAt(0);
     }
 
@@ -327,9 +337,14 @@ public sealed class MainViewModel : ObservableObject
     /// Parcours complet : saisies, confirmation, vérification réseau, exécution en arrière-plan
     /// avec progression, affichage du résultat, puis rafraîchissement des écrans.
     /// </summary>
-    public async Task RunActionAsync(ActionCardViewModel card, bool undo, object? parameter)
+    /// <summary>
+    /// Lance une action : saisie, confirmation, exécution, affichage du résultat.
+    /// Renvoie le résultat, ou null si l'action n'a pas été lancée (occupé, refus, saisie annulée).
+    /// <paramref name="confirmed"/> : la confirmation a déjà été demandée par l'appelant (file d'installation).
+    /// </summary>
+    public async Task<ActionResult?> RunActionAsync(ActionCardViewModel card, bool undo, object? parameter, bool confirmed = false)
     {
-        if (IsBusy || Services.Runner.IsBusy) return;
+        if (IsBusy || Services.Runner.IsBusy) return null;
         var def = card.Definition;
 
         // 1. Saisies
@@ -345,11 +360,11 @@ public sealed class MainViewModel : ObservableObject
                 case ActionInputKind.Office:
                     var setup = Services.Paths.Resolve(Services.Settings.Office.SetupPath);
                     var dlg = DialogService.Show(new OfficeDialog(Services.Settings.Office, setup));
-                    if (dlg.ShowDialog() != true || dlg.Request is null) return;
+                    if (dlg.ShowDialog() != true || dlg.Request is null) return null;
                     inputs = new ActionInputs { Office = dlg.Request };
                     break;
                 case ActionInputKind.Disk:
-                    if (parameter is not int disk) return;
+                    if (parameter is not int disk) return null;
                     inputs = new ActionInputs { DiskNumber = disk };
                     break;
                 case ActionInputKind.FolderPair:
@@ -358,7 +373,7 @@ public sealed class MainViewModel : ObservableObject
                     if (pair is null || invalid is not null)
                     {
                         DialogService.Inform("Sauvetage de données", invalid ?? "Choisissez le dossier à sauver et la destination.", DialogKind.Warning);
-                        return;
+                        return null;
                     }
                     inputs = pair;
                     break;
@@ -367,7 +382,7 @@ public sealed class MainViewModel : ObservableObject
                     if (list is { Count: 0 })
                     {
                         DialogService.Inform("Aucun logiciel coché", "Cochez au moins un logiciel à installer.");
-                        return;
+                        return null;
                     }
                     inputs = new ActionInputs { Software = list };
                     break;
@@ -397,19 +412,20 @@ public sealed class MainViewModel : ObservableObject
         // 2. Confirmation (la saisie Office vaut confirmation)
         string? confirm = undo ? def.UndoConfirmation : def.Input == ActionInputKind.Office ? null : def.Confirmation;
         if (!undo && confirm is null && def.Risk == RiskLevel.Sensible) confirm = "Cette action est sensible. Continuer ?";
-        if (confirm is not null)
+        if (confirm is not null && !confirmed)
         {
             var kind = def.Risk == RiskLevel.Sensible ? DialogKind.Danger : DialogKind.Warning;
             var label = undo ? def.UndoLabel : def.RunLabel;
+            if (inputs?.Workshop is { } workshop) confirm += "\n\n" + workshop.Summary;
             if (IsSimulation) confirm += "\n\nMode simulation actif : aucune modification ne sera réellement faite.";
-            if (!DialogService.Confirm(undo ? $"{def.Title} : {def.UndoLabel}" : def.Title, confirm, label, kind)) return;
+            if (!DialogService.Confirm(undo ? $"{def.Title} : {def.UndoLabel}" : def.Title, confirm, label, kind)) return null;
         }
 
         // 3. Réseau
         if (!undo && def.NeedsInternet && !NetworkInterface.GetIsNetworkAvailable())
         {
             if (!DialogService.Confirm("Pas de réseau détecté",
-                    "Cette action a besoin d'Internet et aucune connexion réseau n'est active. Lancer quand même ?", "Lancer quand même")) return;
+                    "Cette action a besoin d'Internet et aucune connexion réseau n'est active. Lancer quand même ?", "Lancer quand même")) return null;
         }
 
         // 4. Exécution
@@ -476,6 +492,7 @@ public sealed class MainViewModel : ObservableObject
             AskRestart();
 
         await RefreshAfterActionAsync();
+        return result;
     }
 
     private void ShowResult(string title, ActionResult r)

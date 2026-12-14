@@ -1,0 +1,350 @@
+[
+  {
+    "Category": "Navigateurs",
+    "Name": "Mozilla Firefox",
+    "WingetId": "Mozilla.Firefox.fr",
+    "Description": "Navigateur web libre, version française."
+  },
+  {
+    "Category": "Navigateurs",
+    "Name": "Google Chrome",
+    "WingetId": "Google.Chrome",
+    "Description": "Navigateur web de Google."
+  },
+  {
+    "Category": "Navigateurs",
+    "Name": "Brave",
+    "WingetId": "Brave.Brave",
+    "Description": "Navigateur avec blocage des publicités intégré."
+  },
+  {
+    "Category": "Navigateurs",
+    "Name": "Opera",
+    "WingetId": "Opera.Opera",
+    "Description": "Navigateur avec VPN de navigation intégré."
+  },
+  {
+    "Category": "Navigateurs",
+    "Name": "Vivaldi",
+    "WingetId": "Vivaldi.Vivaldi",
+    "Description": "Navigateur très personnalisable."
+  },
+  {
+    "Category": "Bureautique",
+    "Name": "LibreOffice",
+    "WingetId": "TheDocumentFoundation.LibreOffice",
+    "Description": "Suite bureautique libre : traitement de texte, tableur, présentations."
+  },
+  {
+    "Category": "Bureautique",
+    "Name": "ONLYOFFICE",
+    "WingetId": "ONLYOFFICE.DesktopEditors",
+    "Description": "Éditeurs de documents compatibles avec les formats Microsoft Office."
+  },
+  {
+    "Category": "Bureautique",
+    "Name": "Notepad++",
+    "WingetId": "Notepad++.Notepad++",
+    "Description": "Éditeur de texte et de code léger."
+  },
+  {
+    "Category": "Bureautique",
+    "Name": "Adobe Acrobat Reader",
+    "WingetId": "Adobe.Acrobat.Reader.64-bit",
+    "Description": "Lecteur de PDF d'Adobe (64 bits)."
+  },
+  {
+    "Category": "Bureautique",
+    "Name": "Foxit PDF Reader",
+    "WingetId": "Foxit.FoxitReader",
+    "Description": "Lecteur de PDF léger."
+  },
+  {
+    "Category": "Bureautique",
+    "Name": "PDF24 Creator",
+    "WingetId": "geeksoftwareGmbH.PDF24Creator",
+    "Description": "Création, fusion et compression de PDF, hors ligne."
+  },
+  {
+    "Category": "Multimédia",
+    "Name": "VLC media player",
+    "WingetId": "VideoLAN.VLC",
+    "Description": "Lit presque tous les formats audio et vidéo."
+  },
+  {
+    "Category": "Multimédia",
+    "Name": "Audacity",
+    "WingetId": "Audacity.Audacity",
+    "Description": "Enregistrement et montage audio."
+  },
+  {
+    "Category": "Multimédia",
+    "Name": "Spotify",
+    "WingetId": "Spotify.Spotify",
+    "Description": "Écoute de musique en ligne."
+  },
+  {
+    "Category": "Multimédia",
+    "Name": "HandBrake",
+    "WingetId": "HandBrake.HandBrake",
+    "Description": "Conversion et compression de vidéos."
+  },
+  {
+    "Category": "Multimédia",
+    "Name": "OBS Studio",
+    "WingetId": "OBSProject.OBSStudio",
+    "Description": "Enregistrement d'écran et diffusion en direct."
+  },
+  {
+    "Category": "Multimédia",
+    "Name": "K-Lite Codec Pack",
+    "WingetId": "CodecGuide.K-LiteCodecPack.Standard",
+    "Description": "Codecs audio et vidéo pour le lecteur Windows."
+  },
+  {
+    "Category": "Archives",
+    "Name": "7-Zip",
+    "WingetId": "7zip.7zip",
+    "Description": "Compression et extraction d'archives (zip, 7z, rar…)."
+  },
+  {
+    "Category": "Archives",
+    "Name": "WinRAR",
+    "WingetId": "RARLab.WinRAR",
+    "Description": "Archiveur RAR et ZIP (licence payante après essai)."
+  },
+  {
+    "Category": "Archives",
+    "Name": "PeaZip",
+    "WingetId": "Giorgiotani.Peazip",
+    "Description": "Archiveur libre, alternative à 7-Zip."
+  },
+  {
+    "Category": "Communication",
+    "Name": "Mozilla Thunderbird",
+    "WingetId": "Mozilla.Thunderbird.fr",
+    "Description": "Messagerie électronique libre, version française."
+  },
+  {
+    "Category": "Communication",
+    "Name": "Microsoft Teams",
+    "WingetId": "Microsoft.Teams",
+    "Description": "Réunions et discussions d'équipe."
+  },
+  {
+    "Category": "Communication",
+    "Name": "Zoom Workplace",
+    "WingetId": "Zoom.Zoom",
+    "Description": "Visioconférence."
+  },
+  {
+    "Category": "Communication",
+    "Name": "Signal",
+    "WingetId": "OpenWhisperSystems.Signal",
+    "Description": "Messagerie chiffrée (avec le téléphone associé)."
+  },
+  {
+    "Category": "Communication",
+    "Name": "Telegram Desktop",
+    "WingetId": "Telegram.TelegramDesktop",
+    "Description": "Messagerie instantanée."
+  },
+  {
+    "Category": "Jeux",
+    "Name": "Steam",
+    "WingetId": "Valve.Steam",
+    "Description": "Boutique et bibliothèque de jeux PC."
+  },
+  {
+    "Category": "Jeux",
+    "Name": "Epic Games Launcher",
+    "WingetId": "EpicGames.EpicGamesLauncher",
+    "Description": "Boutique et lanceur de jeux Epic."
+  },
+  {
+    "Category": "Jeux",
+    "Name": "GOG GALAXY",
+    "WingetId": "GOG.Galaxy",
+    "Description": "Lanceur de jeux GOG sans DRM."
+  },
+  {
+    "Category": "Jeux",
+    "Name": "Ubisoft Connect",
+    "WingetId": "Ubisoft.Connect",
+    "Description": "Lanceur des jeux Ubisoft."
+  },
+  {
+    "Category": "Jeux",
+    "Name": "EA app",
+    "WingetId": "ElectronicArts.EADesktop",
+    "Description": "Lanceur des jeux Electronic Arts."
+  },
+  {
+    "Category": "Jeux",
+    "Name": "Battle.net",
+    "WingetId": "Blizzard.BattleNet",
+    "Description": "Lanceur des jeux Blizzard."
+  },
+  {
+    "Category": "Jeux",
+    "Name": "Discord",
+    "WingetId": "Discord.Discord",
+    "Description": "Discussions vocales et textuelles entre joueurs."
+  },
+  {
+    "Category": "Jeux",
+    "Name": "itch",
+    "WingetId": "ItchIo.Itch",
+    "Description": "Lanceur de jeux indépendants itch.io."
+  },
+  {
+    "Category": "Graphisme",
+    "Name": "GIMP",
+    "WingetId": "GIMP.GIMP",
+    "Description": "Retouche photo libre."
+  },
+  {
+    "Category": "Graphisme",
+    "Name": "Paint.NET",
+    "WingetId": "dotPDN.PaintDotNet",
+    "Description": "Retouche d'images simple et rapide."
+  },
+  {
+    "Category": "Graphisme",
+    "Name": "IrfanView",
+    "WingetId": "IrfanSkiljan.IrfanView",
+    "Description": "Visionneuse d'images très légère."
+  },
+  {
+    "Category": "Graphisme",
+    "Name": "XnView MP",
+    "WingetId": "XnSoft.XnViewMP",
+    "Description": "Visionneuse et convertisseur d'images."
+  },
+  {
+    "Category": "Graphisme",
+    "Name": "Inkscape",
+    "WingetId": "Inkscape.Inkscape",
+    "Description": "Dessin vectoriel libre."
+  },
+  {
+    "Category": "Graphisme",
+    "Name": "Krita",
+    "WingetId": "KDE.Krita",
+    "Description": "Peinture numérique libre."
+  },
+  {
+    "Category": "Graphisme",
+    "Name": "Blender",
+    "WingetId": "BlenderFoundation.Blender",
+    "Description": "Modélisation et animation 3D."
+  },
+  {
+    "Category": "Diagnostic",
+    "Name": "CrystalDiskInfo",
+    "WingetId": "CrystalDewWorld.CrystalDiskInfo",
+    "Description": "Santé SMART des disques."
+  },
+  {
+    "Category": "Diagnostic",
+    "Name": "CrystalDiskMark",
+    "WingetId": "CrystalDewWorld.CrystalDiskMark",
+    "Description": "Mesure des débits des disques."
+  },
+  {
+    "Category": "Diagnostic",
+    "Name": "CPU-Z",
+    "WingetId": "CPUID.CPU-Z",
+    "Description": "Détails du processeur, de la carte mère et de la mémoire."
+  },
+  {
+    "Category": "Diagnostic",
+    "Name": "GPU-Z",
+    "WingetId": "TechPowerUp.GPU-Z",
+    "Description": "Détails et capteurs de la carte graphique."
+  },
+  {
+    "Category": "Diagnostic",
+    "Name": "HWiNFO",
+    "WingetId": "REALiX.HWiNFO",
+    "Description": "Inventaire matériel et capteurs détaillés."
+  },
+  {
+    "Category": "Diagnostic",
+    "Name": "HWMonitor",
+    "WingetId": "CPUID.HWMonitor",
+    "Description": "Températures, tensions et ventilateurs."
+  },
+  {
+    "Category": "Diagnostic",
+    "Name": "Everything",
+    "WingetId": "voidtools.Everything",
+    "Description": "Recherche instantanée de fichiers."
+  },
+  {
+    "Category": "Diagnostic",
+    "Name": "TreeSize Free",
+    "WingetId": "JAMSoftware.TreeSize.Free",
+    "Description": "Repère ce qui occupe l'espace disque."
+  },
+  {
+    "Category": "Diagnostic",
+    "Name": "Rufus",
+    "WingetId": "Rufus.Rufus",
+    "Description": "Création de clés USB d'installation."
+  },
+  {
+    "Category": "Diagnostic",
+    "Name": "Ventoy",
+    "WingetId": "Ventoy.Ventoy",
+    "Description": "Clé USB multi-systèmes à partir de fichiers ISO."
+  },
+  {
+    "Category": "Assistance",
+    "Name": "AnyDesk",
+    "WingetId": "AnyDesk.AnyDesk",
+    "Description": "Prise en main à distance."
+  },
+  {
+    "Category": "Assistance",
+    "Name": "TeamViewer",
+    "WingetId": "TeamViewer.TeamViewer",
+    "Description": "Prise en main à distance (licence pro pour un usage commercial)."
+  },
+  {
+    "Category": "Développement",
+    "Name": "Visual Studio Code",
+    "WingetId": "Microsoft.VisualStudioCode",
+    "Description": "Éditeur de code de Microsoft."
+  },
+  {
+    "Category": "Développement",
+    "Name": "Python 3.13",
+    "WingetId": "Python.Python.3.13",
+    "Description": "Langage de programmation Python."
+  },
+  {
+    "Category": "Développement",
+    "Name": "Git",
+    "WingetId": "Git.Git",
+    "Description": "Gestion de versions."
+  },
+  {
+    "Category": "Développement",
+    "Name": "Node.js LTS",
+    "WingetId": "OpenJS.NodeJS.LTS",
+    "Description": "Environnement JavaScript (version à support long)."
+  },
+  {
+    "Category": "Développement",
+    "Name": "PowerShell 7",
+    "WingetId": "Microsoft.PowerShell",
+    "Description": "Interpréteur de commandes moderne."
+  },
+  {
+    "Category": "Développement",
+    "Name": "Windows Terminal",
+    "WingetId": "Microsoft.WindowsTerminal",
+    "Description": "Terminal à onglets de Microsoft."
+  }
+]

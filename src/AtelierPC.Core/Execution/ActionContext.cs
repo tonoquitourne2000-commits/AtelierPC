@@ -24,6 +24,8 @@ public sealed record ActionInputs
     public double? GpuTemperatureC { get; init; }
     /// <summary>Durée choisie pour un test de charge (minutes).</summary>
     public int? DurationMinutes { get; init; }
+    /// <summary>Lecteur visé par le test du disque (ex. « D: ») ; null = dossier temporaire du disque système.</summary>
+    public string? BenchDrive { get; init; }
 }
 
 /// <summary>

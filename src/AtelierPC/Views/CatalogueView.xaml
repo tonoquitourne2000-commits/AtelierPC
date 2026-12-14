@@ -1,71 +1,214 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
-<UserControl x:Class="AtelierPC.Views.CatalogueView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="clr-namespace:AtelierPC.Views;assembly=AtelierPC" Loaded="Init">
-  <Border Style="{StaticResource Card}">
-    <StackPanel>
-      <TextBlock Text="Catalogue et profils" Style="{StaticResource Text.H3}" />
-      <TextBlock Text="Sélection indépendante de la préparation standard. Office avec licence reste dans la carte dédiée. Vérifiez le droit d’usage professionnel des logiciels." Style="{StaticResource Text.Muted}" />
-      <WrapPanel Margin="0,10">
-        <ComboBox Name="Profiles" IsEditable="True" Width="200" ToolTip="Saisir un nom pour créer ou dupliquer un profil" />
-        <Button Style="{StaticResource Btn.Ghost}" Tag="load" Content="Charger" Click="Manage" />
-        <Button Style="{StaticResource Btn.Ghost}" Tag="save" Content="Enregistrer sous" Click="Manage" />
-        <Button Style="{StaticResource Btn.Ghost}" Tag="rename" Content="Renommer" Click="Manage" />
-        <Button Style="{StaticResource Btn.Ghost}" Tag="default" Content="Par défaut" Click="Manage" />
-        <Button Style="{StaticResource Btn.Ghost}" Tag="delete" Content="Supprimer" Click="Manage" />
-        <Button Style="{StaticResource Btn.Ghost}" Tag="import" Content="Importer" Click="Manage" />
-        <Button Style="{StaticResource Btn.Ghost}" Tag="export" Content="Exporter" Click="Manage" />
-      </WrapPanel>
-      <WrapPanel>
-        <TextBlock Style="{StaticResource Text.Muted}" Text="Recherche " VerticalAlignment="Center" />
-        <TextBox Name="Query" Width="160" TextChanged="Filter" />
-        <ComboBox Name="Category" Width="155" SelectionChanged="Filter" />
-        <CheckBox Name="Chosen" Content="Sélection" VerticalAlignment="Center" Foreground="{DynamicResource Text.Primary}" Click="Filter" />
-        <Button Style="{StaticResource Btn.Ghost}" Tag="yes" Content="Tout cocher (filtre)" Click="Toggle" />
-        <Button Style="{StaticResource Btn.Ghost}" Content="Tout décocher" Click="Toggle" />
-      </WrapPanel>
-      <ScrollViewer MaxHeight="270" VerticalScrollBarVisibility="Auto">
-        <ItemsControl Name="Rows">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <DockPanel Margin="0,4">
-                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Installer" Click="Install" />
-                <Button DockPanel.Dock="Right" Tag="update" Style="{StaticResource Btn.Ghost}" Content="Mettre à jour" Click="Install" />
-                <Button DockPanel.Dock="Right" Tag="remove" Style="{StaticResource Btn.Ghost}" Content="Retirer…" ToolTip="Désinstaller ce logiciel avec WinGet" Click="Install" />
-                <TextBlock DockPanel.Dock="Right" Width="94" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" Text="{Binding Status}" />
-                <CheckBox VerticalAlignment="Center" IsChecked="{Binding Selected}">
-                  <StackPanel>
-                    <TextBlock Foreground="{DynamicResource Text.Primary}" Text="{Binding Item.Name}" />
-                    <TextBlock Style="{StaticResource Text.Muted}" Text="{Binding Version}" />
-                    <TextBlock Style="{StaticResource Text.Muted}" Text="{Binding Detail}" />
-                  </StackPanel>
-                </CheckBox>
-              </DockPanel>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </ScrollViewer>
-      <WrapPanel Margin="0,8">
-        <Button Style="{StaticResource Btn.Primary}" Content="Installer la sélection" Click="Install" />
-        <Button Style="{StaticResource Btn.Secondary}" Tag="update" Content="Mettre à jour la sélection" Click="Install" />
-        <Button Style="{StaticResource Btn.Ghost}" Content="Versions installées" Click="Inventory" />
-        <Button Style="{StaticResource Btn.Secondary}" Tag="retry" Content="Réessayer les échecs" Click="Install" />
-        <Button Style="{StaticResource Btn.Ghost}" Content="Arrêter après celle en cours" Click="Stop" />
-      </WrapPanel>
-      <Expander Header="Préparation personnalisée · glisser les étapes pour réordonner" Foreground="{DynamicResource Text.Primary}" Margin="0,10">
-        <StackPanel>
-          <ListBox Name="Plan" MaxHeight="240" AllowDrop="True" Drop="DropStep">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <DockPanel>
-                  <TextBlock DockPanel.Dock="Left" Text="⠿  " Cursor="SizeAll" MouseMove="DragStep" />
-                  <CheckBox Content="{Binding Label}" IsChecked="{Binding Active}" />
-                </DockPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ListBox>
-          <Button Content="Exécuter les étapes cochées" Style="{StaticResource Btn.Primary}" Click="Prepare" />
+<UserControl x:Class="AtelierPC.Views.CatalogueView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:AtelierPC.Controls">
+    <!-- DataContext : CatalogueViewModel -->
+    <UserControl.Resources>
+        <!-- Pastille d'état d'une ligne (couleurs selon StateKind) -->
+        <Style x:Key="StatePill" TargetType="{x:Type Border}">
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="Background" Value="{DynamicResource Bg.Subtle}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StateKind}" Value="ok"><Setter Property="Background" Value="{DynamicResource Status.Ok.Bg}" /></DataTrigger>
+                <DataTrigger Binding="{Binding StateKind}" Value="warn"><Setter Property="Background" Value="{DynamicResource Status.Warn.Bg}" /></DataTrigger>
+                <DataTrigger Binding="{Binding StateKind}" Value="error"><Setter Property="Background" Value="{DynamicResource Status.Error.Bg}" /></DataTrigger>
+                <DataTrigger Binding="{Binding StateKind}" Value="run"><Setter Property="Background" Value="{DynamicResource Highlight.Chip}" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="StateText" TargetType="{x:Type TextBlock}">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StateKind}" Value="ok"><Setter Property="Foreground" Value="{DynamicResource Status.Ok}" /></DataTrigger>
+                <DataTrigger Binding="{Binding StateKind}" Value="warn"><Setter Property="Foreground" Value="{DynamicResource Status.Warn}" /></DataTrigger>
+                <DataTrigger Binding="{Binding StateKind}" Value="error"><Setter Property="Foreground" Value="{DynamicResource Status.Error}" /></DataTrigger>
+                <DataTrigger Binding="{Binding StateKind}" Value="run"><Setter Property="Foreground" Value="{DynamicResource Accent}" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="14" />
+            <ColumnDefinition Width="300" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Catalogue -->
+        <Border Grid.Column="0" Style="{StaticResource Card}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" />
+                        <TextBlock Text="Catalogue de logiciels" Style="{StaticResource Text.H3}" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,12"
+                               Text="Cochez les logiciels voulus : seuls ceux-ci sont installés, en silence, depuis le dépôt officiel WinGet. Pour un usage professionnel, vérifiez la licence de chaque logiciel." />
+                    <WrapPanel Margin="0,0,0,8">
+                        <TextBox Width="220" Margin="0,0,8,8" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" ToolTip="Rechercher par nom, description ou identifiant" />
+                        <ComboBox Width="190" Margin="0,0,8,8" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" />
+                        <CheckBox Content="Seulement la sélection" IsChecked="{Binding OnlySelected}" VerticalAlignment="Center" Margin="0,0,14,8" />
+                        <Button Style="{StaticResource Btn.Ghost}" Content="Cocher les logiciels affichés" Command="{Binding SelectVisibleCommand}" Margin="0,0,6,8" />
+                        <Button Style="{StaticResource Btn.Ghost}" Content="Tout décocher" Command="{Binding ClearSelectionCommand}" Margin="0,0,6,8" />
+                        <Button Style="{StaticResource Btn.Ghost}" Content="Détecter les logiciels installés" Command="{Binding InventoryCommand}" Margin="0,0,0,8" />
+                    </WrapPanel>
+                </StackPanel>
+
+                <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto" Focusable="False">
+                    <ItemsControl ItemsSource="{Binding View}" Focusable="False">
+                        <ItemsControl.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource Text.Secondary}" Margin="2,12,0,6" />
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                                <GroupStyle.Panel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel />
+                                    </ItemsPanelTemplate>
+                                </GroupStyle.Panel>
+                            </GroupStyle>
+                        </ItemsControl.GroupStyle>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}, Converter={StaticResource Columns}, ConverterParameter=330}" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border x:Name="Tile" CornerRadius="10" BorderThickness="1" Padding="10,9" Margin="0,0,8,8"
+                                        Background="{DynamicResource Bg.Card}" BorderBrush="{DynamicResource Border.Card}">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Width="38" Height="38" CornerRadius="9" Background="{Binding Accent}" VerticalAlignment="Top" Margin="0,0,10,0">
+                                            <TextBlock Text="{Binding Monogram}" Foreground="White" FontWeight="Bold" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <CheckBox DockPanel.Dock="Right" VerticalAlignment="Top" IsChecked="{Binding IsSelected}" Margin="8,2,0,0"
+                                                  ToolTip="Ajouter à la sélection" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Description}" Style="{StaticResource Text.Muted}" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            <TextBlock Text="{Binding Installed}" FontSize="12" Foreground="{DynamicResource Status.Ok}" TextWrapping="Wrap" Margin="0,3,0,0"
+                                                       Visibility="{Binding HasInstalled, Converter={StaticResource Visible}}" />
+                                            <Border Style="{StaticResource StatePill}" HorizontalAlignment="Left" Margin="0,5,0,0" ToolTip="{Binding StateText}"
+                                                    Visibility="{Binding HasState, Converter={StaticResource Visible}}">
+                                                <TextBlock Style="{StaticResource StateText}" Text="{Binding StateText}" TextTrimming="CharacterEllipsis" MaxWidth="230" />
+                                            </Border>
+                                            <ProgressBar IsIndeterminate="True" Height="4" Margin="0,6,0,0" Visibility="{Binding IsRunning, Converter={StaticResource Visible}}" />
+                                            <WrapPanel Margin="0,4,0,0">
+                                                <Button Style="{StaticResource Btn.Ghost}" Padding="6,2" FontSize="12" Content="Installer"
+                                                        Command="{Binding DataContext.InstallOneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                                <Button Style="{StaticResource Btn.Ghost}" Padding="6,2" FontSize="12" Content="Mettre à jour"
+                                                        Command="{Binding DataContext.UpdateOneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                                <Button Style="{StaticResource Btn.Ghost}" Padding="6,2" FontSize="12" Content="Désinstaller…"
+                                                        Command="{Binding DataContext.RemoveOneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                        <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                        <Setter TargetName="Tile" Property="Background" Value="{DynamicResource Bg.Subtle}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- Résumé de la sélection, file d'installation et profils -->
+        <StackPanel Grid.Column="2">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="{Binding SelectionTitle}" Style="{StaticResource Text.H3}" />
+                    <ItemsControl ItemsSource="{Binding Selected}" Focusable="False" Margin="0,10,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,0,0,6">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Icon}" ToolTip="Retirer de la sélection"
+                                            Command="{Binding DataContext.UnselectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}">
+                                        <c:IconView Data="{StaticResource Icon.Close}" Width="12" Height="12" />
+                                    </Button>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource StatePill}" Margin="6,0,4,0" VerticalAlignment="Center"
+                                            Visibility="{Binding HasState, Converter={StaticResource Visible}}">
+                                        <TextBlock Style="{StaticResource StateText}" FontSize="11" Text="{Binding State, Converter={x:Static c:PackageStateConverter.Instance}}" />
+                                    </Border>
+                                    <Border Width="22" Height="22" CornerRadius="6" Background="{Binding Accent}" Margin="0,0,8,0">
+                                        <TextBlock Text="{Binding Monogram}" Foreground="White" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Text.Primary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Cochez des logiciels dans le catalogue." Style="{StaticResource Text.Muted}" Margin="0,4,0,0"
+                               Visibility="{Binding HasSelection, Converter={StaticResource Visible}, ConverterParameter=inverse}" />
+
+                    <StackPanel Margin="0,10,0,0" Visibility="{Binding QueueText, Converter={StaticResource Visible}}">
+                        <TextBlock Text="{Binding QueueText}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" />
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding QueuePercent, Mode=OneWay}" Margin="0,6,0,0" />
+                    </StackPanel>
+
+                    <Button Style="{StaticResource Btn.Primary}" Content="Installer la sélection" Command="{Binding InstallSelectedCommand}" HorizontalAlignment="Stretch" Margin="0,14,0,6" />
+                    <UniformGrid Columns="2">
+                        <Button Style="{StaticResource Btn.Secondary}" Content="Mettre à jour" Command="{Binding UpdateSelectedCommand}" Margin="0,0,4,6" ToolTip="Mettre à jour les logiciels sélectionnés" />
+                        <Button Style="{StaticResource Btn.Secondary}" Content="Réessayer les échecs" Command="{Binding RetryFailedCommand}" Margin="4,0,0,6" />
+                    </UniformGrid>
+                    <Button Style="{StaticResource Btn.Ghost}" Content="Arrêter après le logiciel en cours" Command="{Binding StopCommand}" HorizontalAlignment="Stretch" />
+                    <TextBlock Text="{Binding Message}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,10,0,0" Foreground="{DynamicResource Status.Warn}"
+                               Visibility="{Binding HasMessage, Converter={StaticResource Visible}}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="Profils" Style="{StaticResource Text.H3}" />
+                    <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,8">
+                        <Run Text="Sélections enregistrées sur la clé. Cochée à l'ouverture :" />
+                        <Run Text="{Binding DefaultProfile, Mode=OneWay}" FontWeight="SemiBold" />
+                    </TextBlock>
+                    <ComboBox IsEditable="True" ItemsSource="{Binding ProfileNames}" Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}"
+                              ToolTip="Choisir un profil, ou saisir un nouveau nom pour l'enregistrer" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <Button Style="{StaticResource Btn.Secondary}" Content="Charger" Command="{Binding LoadProfileCommand}" Margin="0,0,6,6" />
+                        <Button Style="{StaticResource Btn.Ghost}" Content="Enregistrer" Command="{Binding SaveProfileCommand}" Margin="0,0,6,6" />
+                        <Button Style="{StaticResource Btn.Ghost}" Content="Par défaut" Command="{Binding DefaultProfileCommand}" Margin="0,0,6,6" />
+                        <Button Style="{StaticResource Btn.Ghost}" Content="Supprimer" Command="{Binding DeleteProfileCommand}" Margin="0,0,6,6" />
+                        <Button Style="{StaticResource Btn.Ghost}" Content="Importer…" Command="{Binding ImportProfileCommand}" Margin="0,0,6,6" />
+                        <Button Style="{StaticResource Btn.Ghost}" Content="Exporter…" Command="{Binding ExportProfileCommand}" Margin="0,0,6,6" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <Expander Header="Préparation personnalisée" Foreground="{DynamicResource Text.Primary}">
+                    <StackPanel Margin="0,8,0,0">
+                        <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Enchaîne les étapes cochées dans l'ordre affiché (flèches pour réordonner). S'arrête à la première étape qui n'est pas réussie." />
+                        <ItemsControl ItemsSource="{Binding Plan}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,0,0,4">
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Icon}" Content="▼" FontSize="10" ToolTip="Descendre"
+                                                Command="{Binding DataContext.MoveDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Icon}" Content="▲" FontSize="10" ToolTip="Monter"
+                                                Command="{Binding DataContext.MoveUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                        <CheckBox IsChecked="{Binding Active}" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" FontSize="13" />
+                                        </CheckBox>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Style="{StaticResource Btn.Primary}" Content="Lancer les étapes cochées" Command="{Binding RunPlanCommand}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Expander>
+            </Border>
         </StackPanel>
-      </Expander>
-      <TextBlock Name="Message" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" />
-    </StackPanel>
-  </Border>
+    </Grid>
 </UserControl>

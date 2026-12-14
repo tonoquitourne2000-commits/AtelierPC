@@ -21,6 +21,24 @@
                 </StackPanel>
             </Border>
 
+            <!-- Atelier (rapports) -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="Atelier" Style="{StaticResource Text.H3}" />
+                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,4,0,10" Text="En-tête des rapports HTML et PDF." />
+                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,0,0,4" Text="Nom de l'atelier" />
+                    <TextBox Text="{Binding BrandCompany, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,10,0,4" Text="Activité" />
+                    <TextBox Text="{Binding BrandTagline, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,10,0,4" Text="Coordonnées (horaires, téléphone…)" />
+                    <TextBox Text="{Binding BrandContact, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="44" />
+                    <WrapPanel Margin="0,10,0,0">
+                        <Button Style="{StaticResource Btn.Primary}" Content="Enregistrer" Command="{Binding SaveBrandCommand}" Margin="0,0,12,0" />
+                        <TextBlock Text="{Binding BrandMessage}" Style="{StaticResource Text.Muted}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Techniciens -->
             <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                 <StackPanel>
@@ -44,9 +62,9 @@
             <!-- Catalogue de logiciels -->
             <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                 <StackPanel>
-                    <TextBlock Text="Catalogue de logiciels" Style="{StaticResource Text.H3}" />
-                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,4,0,12"
-                               Text="Identifiant winget : visible avec « winget search nom » ou sur winget.run. « Par défaut » : coché à l'ouverture et inclus dans la préparation standard." />
+                    <TextBlock Text="Mes logiciels" Style="{StaticResource Text.H3}" />
+                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,4,0,12" TextWrapping="Wrap"
+                               Text="Logiciels de l'atelier, ajoutés au catalogue de la page Préparation (catégorie « Mes logiciels » s'ils n'y sont pas déjà). « Par défaut » : inclus dans la préparation standard. Identifiant winget : visible avec « winget search nom ». Le catalogue complet se modifie dans config\catalogue.json." />
                     <Grid Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />

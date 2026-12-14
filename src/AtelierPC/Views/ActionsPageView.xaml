@@ -1,6 +1,7 @@
 <UserControl x:Class="AtelierPC.Views.ActionsPageView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:AtelierPC.Views">
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="32,26,32,28">
             <TextBlock Style="{StaticResource Text.H1}" Text="{Binding Title}" />
@@ -16,6 +17,11 @@
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
+
+            <StackPanel Visibility="{Binding IsPersonalization, Converter={StaticResource Visible}}">
+                <TextBlock Style="{StaticResource Text.H2}" Text="Réseau, mises à jour et confidentialité" Margin="0,10,0,12" />
+                <v:WorkshopView />
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

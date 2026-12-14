@@ -81,7 +81,7 @@ public partial class WorkshopView : UserControl, IComponentConnector
 
     private void Ready(object sender, RoutedEventArgs e)
     {
-        if (!(DataContext is ActionsPageViewModel { DesktopPage: not false }))
+        if (DataContext is not ActionsPageViewModel { IsPersonalization: true })
         {
             return;
         }
@@ -210,12 +210,6 @@ public partial class WorkshopView : UserControl, IComponentConnector
         {
             PauseStatus.Text = ex.Message;
         }
-    }
-
-    private async void Telemetry(object sender, RoutedEventArgs e)
-    {
-        await Main.RunActionAsync(Main.Card("diagnostic-windows-minimum"), ((Button)sender).Tag as string == "undo", null);
-        Status(sender, e);
     }
 
     private async void Execute(object sender, RoutedEventArgs e)

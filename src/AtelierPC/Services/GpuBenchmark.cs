@@ -97,7 +97,17 @@ public static class GpuBenchmark
 
     public static async Task<ActionResult> RunAsync(ActionContext ctx, SensorService sensors, TimeSpan duration, bool stress)
     {
-        if (stress) await sensors.EnsureOpenAsync().ConfigureAwait(false);
+        if (stress)
+        {
+            // Un test de charge sans surveillance de température ferait courir un risque inutile au matériel.
+            if (!await sensors.EnsureOpenAsync().ConfigureAwait(false))
+                return ActionResult.Failed("Capteurs indisponibles : test de charge non lancé (la température de la carte doit être surveillée).");
+            await Task.Run(sensors.Read, ctx.Token).ConfigureAwait(false);
+            if (sensors.GpuTemperature is not double t)
+                return ActionResult.Failed("Température de la carte graphique non lisible : test de charge non lancé. La mesure de performance simple reste disponible.");
+            if (t >= AbortTemperatureC)
+                return ActionResult.Failed($"La carte graphique est déjà à {t:0} °C au repos : test de charge non lancé, vérifier le refroidissement.");
+        }
         ctx.Step(stress ? $"Test de charge de la carte graphique ({duration.TotalMinutes:0} min)" : "Test de la carte graphique", 0);
         try
         {
@@ -195,11 +205,17 @@ public static class GpuBenchmark
                 if (lastSensor.ElapsedMilliseconds >= 1000)
                 {
                     lastSensor.Restart();
-                    try { sensors.Read(); } catch (Exception) { }
+                    try { sensors.Read(); } catch (Exception) when (!stress) { }
                     if (sensors.GpuTemperature is double g)
                     {
                         maxTemp = Math.Max(maxTemp, g);
-                        if (stress && g >= AbortTemperatureC) { abort = $"Test arrêté : la carte graphique a atteint {g:0} °C."; break; }
+                        // Sécurité dans les deux modes : arrêt immédiat au-delà du seuil.
+                        if (g >= AbortTemperatureC) { abort = $"Test arrêté : la carte graphique a atteint {g:0} °C."; break; }
+                    }
+                    else if (stress)
+                    {
+                        abort = "Test arrêté : la température de la carte graphique n'est plus lisible.";
+                        break;
                     }
                 }
                 if (lastReport.ElapsedMilliseconds >= 500)
@@ -221,7 +237,7 @@ public static class GpuBenchmark
                 return ActionResult.Warning($"{abort} Refroidissement insuffisant : nettoyer les ventilateurs et radiateurs de la carte.") with { Data = r };
             }
             var msg = stress
-                ? $"{name} : stable pendant {all.Elapsed.TotalMinutes:0.#} min à {gflops:0} GFLOPS{tempText}."
+                ? $"{name} : aucun plantage ni décrochage du pilote pendant {all.Elapsed.TotalMinutes:0.#} min à {gflops:0} GFLOPS{tempText}. Pour vérifier aussi les résultats de calcul, utiliser le test de stabilité vérifié."
                 : $"{name} : {gflops:0} GFLOPS (pointe {best:0}){tempText}.";
             ctx.Ok(msg);
             return (maxTemp >= 85 ? ActionResult.Warning(msg + " Température élevée : vérifier le refroidissement.") : ActionResult.Ok(msg)) with { Data = r };

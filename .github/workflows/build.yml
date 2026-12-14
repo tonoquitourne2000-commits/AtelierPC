@@ -54,6 +54,33 @@ jobs:
       - name: Compiler AtelierPC.exe (fichier unique autonome)
         run: dotnet publish src/AtelierPC/AtelierPC.csproj -c Release -o publish/exe
 
+      - name: Contrôle des rapports HTML et PDF (données d'essai)
+        shell: pwsh
+        run: |
+          $out = Join-Path $PWD 'publish/controle'
+          $p = Start-Process -FilePath publish/exe/AtelierPC.exe -ArgumentList '--controle-rapports', "`"$out`"" -Wait -PassThru
+          if (Test-Path "$out/ERREUR.txt") { Get-Content "$out/ERREUR.txt"; throw 'Génération des rapports en échec' }
+          if ($p.ExitCode -ne 0) { throw "Code de sortie $($p.ExitCode)" }
+          $files = Get-ChildItem $out
+          $files | ForEach-Object { '{0,-45} {1,8:N0} octets' -f $_.Name, $_.Length }
+          foreach ($f in $files | Where-Object Extension -eq '.pdf') {
+            $bytes = [IO.File]::ReadAllBytes($f.FullName)
+            $text = [Text.Encoding]::ASCII.GetString($bytes)
+            if (-not $text.StartsWith('%PDF-')) { throw "$($f.Name) n'est pas un PDF" }
+            $pages = ([regex]::Matches($text, '/Type\s*/Page[^s]')).Count
+            "$($f.Name) : $pages page(s)"
+            if ($pages -lt 1) { throw "$($f.Name) sans page" }
+          }
+          foreach ($f in $files | Where-Object Extension -eq '.html') {
+            $h = Get-Content $f.FullName -Raw -Encoding utf8
+            if ($h -notmatch '</html>' -or $h -notmatch 'FH Informatique 54') { throw "$($f.Name) incomplet" }
+          }
+          if ($files.Count -lt 12) { throw 'Rapports manquants' }
+          # Copie lisible du rapport complet dans le journal (base64), pour relecture.
+          '----- PDF base64 debut -----'
+          [Convert]::ToBase64String([IO.File]::ReadAllBytes("$out/Rapport_complet_103000.pdf"))
+          '----- PDF base64 fin -----'
+
       - name: Préparer le dossier de la clé USB
         shell: pwsh
         run: |
@@ -62,6 +89,8 @@ jobs:
           Copy-Item publish/exe/AtelierPC.exe $root/
           Copy-Item package/LISEZMOI.txt $root/
           Copy-Item package/config/settings.json $root/config/
+          Copy-Item package/config/catalogue.json $root/config/
+          Copy-Item package/PDFsharp-LICENSE.txt, package/ZXing-LICENSE.txt $root/
           Copy-Item package/OfficeODT/LISEZMOI.txt $root/OfficeODT/
           # Outils tiers livrés avec la clé (smartctl sous licence GPL, avec son avis de source)
           Copy-Item package/Outils $root/ -Recurse

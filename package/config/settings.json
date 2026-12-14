@@ -2,7 +2,9 @@
   "version": 3,
   "brand": {
     "appName": "AtelierPC",
-    "company": "FH Informatique 54"
+    "company": "FH Informatique 54",
+    "tagline": "Récupération de données – Diagnostic informatique",
+    "contact": "Sur rendez-vous : 8h00 – 22h30 · Contact de préférence par SMS : 06 17 28 33 76"
   },
   "software": [
     {

@@ -15,9 +15,10 @@ public static class ActionCatalog
             .Concat(Disks.DiskActions.Create())
             .Concat(RecoveryActions.Create())
             .Concat(Bench.BenchActions.Create())
+            .Concat(ComfortTweaks.Create())
+            .Concat(PersonalizationActions.Create())
             .Concat(PrivacyActions.Create())
             .Concat(WorkshopActions.Create())
-            .Concat(PersonalizationActions.Create())
             .ToList();
 
     /// <summary>Vérifie la cohérence du catalogue (identifiants uniques, confirmations des actions sensibles…).</summary>

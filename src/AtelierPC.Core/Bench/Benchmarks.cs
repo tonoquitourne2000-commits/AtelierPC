@@ -14,6 +14,26 @@ public sealed class BenchResults
     public RamBenchResult? Ram { get; set; }
     public DiskBenchResult? Disk { get; set; }
     public GpuBenchResult? Gpu { get; set; }
+    /// <summary>Derniers tests de stabilité (charge vérifiée) de chaque composant.</summary>
+    public StabilityResult? CpuStability { get; set; }
+    public StabilityResult? RamStability { get; set; }
+    public StabilityResult? GpuStability { get; set; }
+}
+
+/// <summary>Résultat d'un test de stabilité pour un composant.</summary>
+public sealed record StabilityResult
+{
+    public DateTime Date { get; init; }
+    public double Minutes { get; init; }
+    /// <summary>Nom de <see cref="Model.ActionStatus"/> (Reussi, ReussiAvecAvertissements, Echec, Annule).</summary>
+    public string Status { get; init; } = "";
+    public string Message { get; init; } = "";
+    public string Detail { get; init; } = "";
+    public long Errors { get; init; }
+    public double? MaxTemperatureC { get; init; }
+    public double? AverageTemperatureC { get; init; }
+    public int Load { get; init; }
+    public int Limit { get; init; }
 }
 
 public sealed class CpuBenchResult

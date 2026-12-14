@@ -24,6 +24,10 @@ public sealed class ActionsPageViewModel : ObservableObject
     public AppPage Page { get; }
     public ObservableCollection<ActionCardViewModel> Cards { get; }
 
+    public MainViewModel Main => _main;
+    /// <summary>Page Personnalisation : affiche aussi l'atelier réseau (pare-feu, DNS, pause des mises à jour).</summary>
+    public bool IsPersonalization => Page == AppPage.Personnalisation;
+
     public ActionsPageViewModel(MainViewModel main, AppPage page, string title, string subtitle)
     {
         _main = main;
@@ -212,16 +216,6 @@ public sealed class HomeViewModel : ObservableObject
 }
 
 /// <summary>Logiciel du catalogue, cochable.</summary>
-public sealed class SoftwareChoice : ObservableObject
-{
-    private bool _isSelected;
-    public SoftwareItem Item { get; }
-    public string Name => Item.Name;
-    public string WingetId => Item.WingetId;
-    public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
-    public SoftwareChoice(SoftwareItem item) { Item = item; _isSelected = item.Default; }
-}
-
 public sealed class PreparationViewModel : ObservableObject
 {
     private readonly MainViewModel _main;
@@ -233,29 +227,23 @@ public sealed class PreparationViewModel : ObservableObject
         InstallCard = main.Card(ActionIds.InstallSoftware);
         StandardCard = main.Card(ActionIds.StandardPreparation);
         Cards = new ObservableCollection<ActionCardViewModel>(main.CardsFor(AppPage.Preparation, ActionIds.InstallSoftware));
-        InstallSelectedCommand = new AsyncCommand(
-            () => _main.RunActionAsync(InstallCard, false, Software.Where(s => s.IsSelected).Select(s => s.Item).ToList()),
-            () => !_main.IsBusy);
-        RebuildSoftware();
+        Catalogue = new CatalogueViewModel(main);
         RefreshTools();
     }
 
     public ActionCardViewModel InstallCard { get; }
     public ActionCardViewModel StandardCard { get; }
     public ObservableCollection<ActionCardViewModel> Cards { get; }
-    public ObservableCollection<SoftwareChoice> Software { get; } = new();
-    public ICommand InstallSelectedCommand { get; }
+    /// <summary>Catalogue d'installation (sélection, file, profils, préparation personnalisée).</summary>
+    public CatalogueViewModel Catalogue { get; }
 
     public bool WingetFound => _wingetPath is not null;
     public string WingetStatus => _wingetPath is null
-        ? "winget est absent : utilisez « Installer winget » ci-dessous."
-        : "winget est disponible sur ce poste.";
+        ? "WinGet est absent : utilisez la carte « Installer winget » ci-dessous."
+        : "WinGet est disponible sur ce poste.";
 
-    public void RebuildSoftware()
-    {
-        Software.Clear();
-        foreach (var s in _main.Services.Settings.Software) Software.Add(new SoftwareChoice(s));
-    }
+    /// <summary>Relit le catalogue après une modification des logiciels dans Paramètres.</summary>
+    public void RebuildSoftware() => Catalogue.Reload();
 
     public void RefreshTools()
     {
@@ -340,6 +328,32 @@ public sealed class RecoveryViewModel : ObservableObject
     }
 
     public ActionCardViewModel SmartCard { get; }
+
+    private System.Windows.Threading.DispatcherTimer? _watchTimer;
+    private bool _watchSmart;
+
+    /// <summary>Relevé SMART automatique toutes les 15 minutes tant que la page reste affichée.</summary>
+    public bool WatchSmart
+    {
+        get => _watchSmart;
+        set
+        {
+            if (!Set(ref _watchSmart, value)) return;
+            if (value)
+            {
+                _watchTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(15) };
+                _watchTimer.Tick -= OnWatchTick;
+                _watchTimer.Tick += OnWatchTick;
+                _watchTimer.Start();
+            }
+            else _watchTimer?.Stop();
+        }
+    }
+
+    private void OnWatchTick(object? sender, EventArgs e)
+    {
+        if (SmartCard.RunCommand.CanExecute(null)) SmartCard.RunCommand.Execute(null);
+    }
     public ActionCardViewModel RescueCard { get; }
     public ICommand QuickScanCommand { get; }
     public ICommand FullScanCommand { get; }
@@ -602,6 +616,39 @@ public sealed class SettingsViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             TargetMessage = $"Enregistrement impossible : {ex.Message}";
+        }
+    }
+
+    // --- Atelier (en-tête des rapports) ---------------------------------------------------
+
+    private string? _brandCompany, _brandTagline, _brandContact, _brandMessage;
+    public string BrandCompany { get => _brandCompany ??= _main.Services.Settings.Brand.Company; set => Set(ref _brandCompany, value); }
+    public string BrandTagline { get => _brandTagline ??= _main.Services.Settings.Brand.Tagline; set => Set(ref _brandTagline, value); }
+    public string BrandContact { get => _brandContact ??= _main.Services.Settings.Brand.Contact; set => Set(ref _brandContact, value); }
+    public string? BrandMessage { get => _brandMessage; private set => Set(ref _brandMessage, value); }
+    public ICommand SaveBrandCommand => _saveBrand ??= new RelayCommand(SaveBrand, () => !_main.IsBusy);
+    private ICommand? _saveBrand;
+
+    private void SaveBrand()
+    {
+        var current = _main.Services.Settings;
+        var updated = new AppSettings
+        {
+            Version = current.Version,
+            Brand = new BrandSettings { AppName = current.Brand.AppName, Company = BrandCompany.Trim(), Tagline = BrandTagline.Trim(), Contact = BrandContact.Trim() },
+            Office = current.Office,
+            Software = current.Software,
+            Windows = current.Windows,
+        };
+        try
+        {
+            var problems = _main.Services.SaveSettings(updated);
+            BrandMessage = problems.Count == 0 ? "Enregistré sur la clé." : string.Join(" ", problems);
+            _main.Services.Logger.Write(LogLevel.Info, "Paramètres", "En-tête des rapports modifié.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            BrandMessage = $"Enregistrement impossible : {ex.Message}";
         }
     }
 

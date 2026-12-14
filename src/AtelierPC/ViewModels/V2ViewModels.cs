@@ -407,63 +407,14 @@ public sealed class SensorsViewModel : ObservableObject
 // Tests et benchmarks
 // ============================================================================
 
-public sealed record BenchLine(string Title, string Value, string Detail);
-
-public sealed class TestsViewModel : ObservableObject
-{
-    private readonly MainViewModel _main;
-
-    public TestsViewModel(MainViewModel main)
-    {
-        _main = main;
-        Cards = new ObservableCollection<ActionCardViewModel>(main.CardsFor(AppPage.Tests));
-        var stress = main.Card(GpuBenchmark.StressId);
-        StressCommand = new AsyncCommand(p => _main.RunActionAsync(stress, false, new ActionInputs { DurationMinutes = p is string s && int.TryParse(s, out var m) ? m : 5 }), _ => !_main.IsBusy);
-        RunAllCommand = new AsyncCommand(RunAllAsync, () => !_main.IsBusy);
-        Refresh();
-    }
-
-    public ObservableCollection<ActionCardViewModel> Cards { get; }
-    public ObservableCollection<BenchLine> Results { get; } = new();
-    public ICommand StressCommand { get; }
-    public ICommand RunAllCommand { get; }
-    public bool HasResults => Results.Count > 0;
-
-    private async Task RunAllAsync()
-    {
-        foreach (var id in new[] { BenchActions.CpuId, BenchActions.RamId, BenchActions.DiskId, GpuBenchmark.BenchId })
-        {
-            var card = _main.Card(id);
-            await _main.RunActionAsync(card, false, null);
-            if (card.LastResultKind is "error" or "none") break;
-        }
-    }
-
-    public void Refresh()
-    {
-        var b = new BenchStore(_main.Services.Paths).Load(_main.MachineName);
-        var fr = CultureInfo.GetCultureInfo("fr-FR");
-        Results.Clear();
-        if (b.Cpu is { } c)
-            Results.Add(new BenchLine("Processeur", $"{c.SingleThread.ToString("N0", fr)} / {c.MultiThread.ToString("N0", fr)} pts",
-                $"un cœur / {c.Threads} threads · référence ≈ {PcScoreCalculator.CpuSingleReference:N0} / {PcScoreCalculator.CpuMultiReference:N0} · {c.Date:dd/MM HH:mm}"));
-        if (b.Ram is { } r)
-            Results.Add(new BenchLine("Mémoire", $"{r.CopyGBps.ToString("0.0", fr)} Go/s", $"copie · temps d'accès {r.LatencyNs:0} ns · {r.Date:dd/MM HH:mm}"));
-        if (b.Disk is { } d)
-            Results.Add(new BenchLine("Disque système", $"{d.SeqReadMBps.ToString("N0", fr)} Mo/s",
-                $"lecture · écriture {d.SeqWriteMBps.ToString("N0", fr)} Mo/s · 4 Ko : {d.Random4kReadIops.ToString("N0", fr)} IOPS ({d.Random4kReadIopsQd32.ToString("N0", fr)} à 32 requêtes) · {d.Date:dd/MM HH:mm}"));
-        if (b.Gpu is { } g)
-            Results.Add(new BenchLine("Carte graphique", $"{g.Gflops.ToString("N0", fr)} GFLOPS",
-                $"{g.Adapter}{(g.MaxTemperatureC is double t ? $" · {t:0} °C max" : "")} · {g.Date:dd/MM HH:mm}"));
-        OnPropertyChanged(nameof(HasResults));
-    }
-}
-
 // ============================================================================
 // Récupération : santé SMART, analyses de surface et sauvetage
 // ============================================================================
 
 public sealed record SmartAttributeRow(string Id, string Name, string Value, string Worst, string Threshold, string Raw, string Kind);
+
+/// <summary>Barre du graphique de température du suivi SMART (hauteur en px = °C).</summary>
+public sealed record TemperatureBar(int Height, string Hint);
 
 public sealed class SmartDiskRow
 {
@@ -480,22 +431,28 @@ public sealed class SmartDiskRow
         if (s.PowerOnHours is long h) parts.Add($"{h.ToString("N0", fr)} h d'utilisation");
         if (e.Evaluation.TerabytesWritten is double tb) parts.Add($"{tb.ToString("0.0", fr)} To écrits");
         Summary = string.Join(" · ", parts);
-        Reasons = e.Evaluation.Reasons.Count == 0 ? "Aucun signe d'usure anormale." : string.Join("\n", e.Evaluation.Reasons);
+        Reasons = e.Evaluation.Reasons.Count > 0 ? string.Join("\n", e.Evaluation.Reasons)
+            : e.Evaluation.Health == DiskHealth.Inconnu ? "Données SMART non disponibles." : "Aucune anomalie SMART signalée.";
+        Trend = e.Trend;
+        History = e.History.AsEnumerable().Reverse().Select(x => x.Describe()).ToArray();
+        Bars = e.History.TakeLast(48).Select(x => new TemperatureBar(x.Celsius is int c ? Math.Clamp(c, 1, 100) : 0, x.Describe())).ToArray();
         Advice = string.Join(" ", e.Evaluation.Advice);
         Attributes = s.Attributes.Select(a => new SmartAttributeRow(a.Id.ToString(CultureInfo.InvariantCulture), a.FrenchName, a.Value.ToString(CultureInfo.InvariantCulture),
             a.Worst.ToString(CultureInfo.InvariantCulture), a.Threshold.ToString(CultureInfo.InvariantCulture), a.RawText,
             a.BelowThreshold ? "error" : a.Id is 5 or 197 or 198 && a.Raw > 0 ? "warn" : "text")).ToList();
         if (s.Nvme is { } n)
         {
+            SmartAttributeRow Row(string label, bool has, Func<string> value, Func<string> kind, string threshold = "") =>
+                has ? new("—", label, value(), "", threshold, "", kind()) : new("—", label, "Non disponible", "", "", "", "text");
             Attributes = new List<SmartAttributeRow>
             {
-                new("—", "Avertissement critique", n.CriticalWarning == 0 ? "Aucun" : SmartEvaluator.DescribeCriticalWarning(n.CriticalWarning), "", "", "", n.CriticalWarning == 0 ? "text" : "error"),
-                new("—", "Réserve disponible", $"{n.AvailableSpare} %", "", $"{n.SpareThreshold} %", "", n.AvailableSpare < n.SpareThreshold ? "error" : "text"),
-                new("—", "Usure", $"{n.PercentageUsed} %", "", "", "", n.PercentageUsed >= 90 ? "warn" : "text"),
-                new("—", "Erreurs de données", n.MediaErrors.ToString("N0", fr), "", "", "", n.MediaErrors > 0 ? "warn" : "text"),
-                new("—", "Arrêts brutaux", n.UnsafeShutdowns.ToString("N0", fr), "", "", "", "text"),
-                new("—", "Données écrites", $"{n.TerabytesWritten.ToString("0.0", fr)} To", "", "", "", "text"),
-                new("—", "Données lues", $"{n.TerabytesRead.ToString("0.0", fr)} To", "", "", "", "text"),
+                Row("Avertissement critique", n.Has("critical_warning"), () => n.CriticalWarning == 0 ? "Aucun" : SmartEvaluator.DescribeCriticalWarning(n.CriticalWarning), () => n.CriticalWarning == 0 ? "text" : "error"),
+                Row("Réserve disponible", n.Has("available_spare") && n.Has("available_spare_threshold"), () => $"{n.AvailableSpare} %", () => n.AvailableSpare < n.SpareThreshold ? "error" : "text", $"{n.SpareThreshold} %"),
+                Row("Usure", n.Has("percentage_used"), () => $"{n.PercentageUsed} %", () => n.PercentageUsed >= 90 ? "warn" : "text"),
+                Row("Erreurs de données", n.Has("media_errors"), () => n.MediaErrors.ToString("N0", fr), () => n.MediaErrors > 0 ? "warn" : "text"),
+                Row("Arrêts brutaux", n.Has("unsafe_shutdowns"), () => n.UnsafeShutdowns.ToString("N0", fr), () => "text"),
+                Row("Données écrites", n.Has("data_units_written"), () => $"{n.TerabytesWritten.ToString("0.0", fr)} To", () => "text"),
+                Row("Données lues", n.Has("data_units_read"), () => $"{n.TerabytesRead.ToString("0.0", fr)} To", () => "text"),
             };
         }
     }
@@ -508,4 +465,9 @@ public sealed class SmartDiskRow
     public string Advice { get; }
     public bool HasAdvice => !string.IsNullOrWhiteSpace(Advice);
     public IReadOnlyList<SmartAttributeRow> Attributes { get; }
+    /// <summary>Évolution depuis le relevé précédent (suivi SMART).</summary>
+    public string Trend { get; }
+    public bool HasTrend => !string.IsNullOrEmpty(Trend);
+    public string[] History { get; }
+    public TemperatureBar[] Bars { get; }
 }

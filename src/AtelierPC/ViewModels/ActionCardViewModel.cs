@@ -21,7 +21,15 @@ public sealed class ActionCardViewModel : ObservableObject
         Definition = definition;
         RunCommand = new AsyncCommand(p => _main.RunActionAsync(this, undo: false, p), _ => !_main.IsBusy);
         UndoCommand = new AsyncCommand(p => _main.RunActionAsync(this, undo: true, p), _ => !_main.IsBusy && HasUndo);
+        ReportCommand = new RelayCommand(() =>
+        {
+            _main.Reports.Filter = Title;
+            _main.CurrentPageKey = "rapports";
+        });
     }
+
+    /// <summary>Ouvre la page Rapports filtrée sur cette opération.</summary>
+    public ICommand ReportCommand { get; }
 
     public string Title => Definition.Title;
     public string Description => Definition.Description;

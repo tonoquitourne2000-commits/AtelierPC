@@ -19,6 +19,13 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // Contrôle automatique (compilation) : génère des rapports d'essai HTML et PDF puis quitte, sans interface.
+        if (e.Args.Length == 2 && e.Args[0] == "--controle-rapports")
+        {
+            Shutdown(ReportSelfTest.Run(e.Args[1]));
+            return;
+        }
+
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += (_, args) => LogCrash(args.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, args) => { LogCrash(args.Exception); args.SetObserved(); };

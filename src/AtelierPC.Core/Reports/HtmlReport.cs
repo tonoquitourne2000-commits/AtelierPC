@@ -26,11 +26,31 @@ public sealed class HtmlReport
     private readonly StringBuilder _body = new();
     private readonly string _title;
 
-    public HtmlReport(string title, string subtitle, string brand)
+    public HtmlReport(string title, string subtitle, string brand, string? brandLines = null)
     {
         _title = title;
-        _body.Append("<header><div class=\"brand\">").Append(E(brand)).Append("</div><h1>").Append(E(title)).Append("</h1><p class=\"sub\">")
-             .Append(E(subtitle)).Append("</p></header>");
+        _body.Append("<header><div class=\"brand\">").Append(E(brand)).Append("</div>");
+        if (!string.IsNullOrWhiteSpace(brandLines)) _body.Append("<div class=\"contact\">").Append(E(brandLines)).Append("</div>");
+        _body.Append("<h1>").Append(E(title)).Append("</h1><p class=\"sub\">").Append(E(subtitle)).Append("</p></header>");
+    }
+
+    /// <summary>Bandeau de conclusion générale (couleur selon l'état).</summary>
+    public HtmlReport Verdict(CheckStatus status, string text)
+    {
+        _body.Append("<section class=\"verdict ").Append(Css(status)).Append("\"><span class=\"pill\">").Append(E(Label(status)))
+             .Append("</span><b>").Append(E(text)).Append("</b></section>");
+        return this;
+    }
+
+    /// <summary>Cartes de synthèse (une par composant).</summary>
+    public HtmlReport Summary(IEnumerable<(string Title, string Text, CheckStatus Status)> items)
+    {
+        _body.Append("<div class=\"cards\">");
+        foreach (var (title, text, status) in items)
+            _body.Append("<div class=\"card ").Append(Css(status)).Append("\"><div class=\"ct\">").Append(E(title)).Append("</div><span class=\"pill\">")
+                 .Append(E(Label(status))).Append("</span><div class=\"cv\">").Append(E(text)).Append("</div></div>");
+        _body.Append("</div>");
+        return this;
     }
 
     /// <summary>Échappe les caractères spéciaux du HTML. Les accents restent lisibles (page en UTF-8).</summary>
@@ -110,7 +130,14 @@ public sealed class HtmlReport
         foreach (var (cells, status) in rows)
         {
             _body.Append(status is { } s ? $"<tr class=\"{Css(s)}\">" : "<tr>");
-            foreach (var c in cells) _body.Append("<td>").Append(E(c)).Append("</td>");
+            for (int i = 0; i < cells.Count; i++)
+            {
+                // Dernière colonne « État » : affichée comme une pastille colorée.
+                if (status is not null && i == cells.Count - 1 && headers.Count > 0 && headers[^1] == "État")
+                    _body.Append("<td><span class=\"pill\">").Append(E(cells[i])).Append("</span></td>");
+                else
+                    _body.Append("<td>").Append(E(cells[i])).Append("</td>");
+            }
             _body.Append("</tr>");
         }
         _body.Append("</table>");
@@ -179,7 +206,14 @@ public sealed class HtmlReport
         .pill{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap}
         .ok .pill{background:var(--okb);color:var(--ok)}.info .pill{background:var(--infob);color:var(--info)}.warn .pill{background:var(--warnb);color:var(--warn)}.bad .pill{background:var(--badb);color:var(--bad)}
         .advice{color:var(--blue);font-size:14px;margin-top:3px}
+        .contact{color:#C9D6EA;font-size:12.5px;white-space:pre-line;margin-top:2px}
+        .verdict{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-left-width:6px;border-radius:12px;padding:14px 18px;margin-bottom:6px}
+        .verdict.ok{border-left-color:var(--ok)}.verdict.warn{border-left-color:#F28C28}.verdict.bad{border-left-color:var(--bad)}.verdict.info{border-left-color:var(--info)}
+        .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+        .card{background:#fff;border:1px solid var(--line);border-top-width:4px;border-radius:10px;padding:10px 14px}.card .ct{font-weight:700;margin-bottom:4px}.card .cv{font-size:14px;margin-top:6px}
+        .card.ok{border-top-color:var(--ok)}.card.warn{border-top-color:#F28C28}.card.bad{border-top-color:var(--bad)}.card.info{border-top-color:var(--info)}
+        p{white-space:pre-line}
         footer{margin-top:30px;color:var(--muted);font-size:13px}
-        @media print{body{background:#fff}header{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+        @media print{body{background:#fff}header,.pill,.card,.verdict,tr{-webkit-print-color-adjust:exact;print-color-adjust:exact}tr,.card,.check{break-inside:avoid}}
         """;
 }

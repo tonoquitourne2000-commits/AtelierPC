@@ -104,6 +104,10 @@ public sealed class BrandSettings
 {
     public string AppName { get; set; } = "AtelierPC";
     public string Company { get; set; } = "FH Informatique 54";
+    /// <summary>Activité, affichée sous le nom dans les rapports.</summary>
+    public string Tagline { get; set; } = "Récupération de données – Diagnostic informatique";
+    /// <summary>Coordonnées affichées dans les rapports (plusieurs lignes possibles).</summary>
+    public string Contact { get; set; } = "Sur rendez-vous : 8h00 – 22h30 · Contact de préférence par SMS : 06 17 28 33 76";
 }
 
 /// <summary>Contenu de config/settings.json, commun à tous les techniciens.</summary>
@@ -213,6 +217,8 @@ public sealed class AppSettings
         if (!IsWindowsVersion(Windows.TargetVersion)) { Windows.TargetVersion = "26H2"; problems.Add("Version de Windows visée invalide : 26H2 utilisée."); }
         if (string.IsNullOrWhiteSpace(Brand.AppName)) Brand.AppName = "AtelierPC";
         Brand.Company ??= string.Empty;
+        Brand.Tagline ??= string.Empty;
+        Brand.Contact ??= string.Empty;
         return problems;
     }
 

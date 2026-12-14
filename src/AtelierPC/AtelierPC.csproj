@@ -16,7 +16,7 @@
     <RootNamespace>AtelierPC</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\AtelierPC.ico</ApplicationIcon>
-    <Version>2.0.0</Version>
+    <Version>3.0.0</Version>
     <Company>FH Informatique 54</Company>
     <Product>AtelierPC</Product>
     <Description>AtelierPC - outil du technicien FH Informatique 54</Description>
@@ -38,6 +38,10 @@
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
     <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
     <PackageReference Include="Vortice.D3DCompiler" Version="3.8.3" />
+    <!-- Rapports PDF (MIT), codes QR de la boîte à outils (Apache-2.0), WMI (luminosité des écrans) -->
+    <PackageReference Include="PDFsharp" Version="6.2.2" />
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
+    <PackageReference Include="System.Management" Version="10.0.2" />
   </ItemGroup>
 
   <ItemGroup>

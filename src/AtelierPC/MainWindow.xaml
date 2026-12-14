@@ -21,6 +21,7 @@
         <DataTemplate DataType="{x:Type vm:ScoreViewModel}"><v:ScoreView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:SensorsViewModel}"><v:SensorsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:TestsViewModel}"><v:TestsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><v:ReportsView /></DataTemplate>
     </Window.Resources>
 
     <Grid>
@@ -46,6 +47,13 @@
                 <!-- Bas de la barre : journaux, paramètres, technicien -->
                 <StackPanel DockPanel.Dock="Bottom">
                     <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
+                             IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=rapports, Mode=TwoWay}">
+                    <StackPanel Orientation="Horizontal">
+                        <c:IconView Data="{StaticResource Icon.Report}" Margin="0,0,12,0" />
+                        <TextBlock Text="Rapports" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
                                  IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=journaux, Mode=TwoWay}">
                         <StackPanel Orientation="Horizontal">
                             <c:IconView Data="{StaticResource Icon.File}" Margin="0,0,12,0" />
@@ -143,6 +151,13 @@
                         <StackPanel Orientation="Horizontal">
                             <c:IconView Data="{StaticResource Icon.Sliders}" Margin="0,0,12,0" />
                             <TextBlock Text="Personnalisation" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
+                                 IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=outils, Mode=TwoWay}">
+                        <StackPanel Orientation="Horizontal">
+                            <c:IconView Data="{StaticResource Icon.Toolbox}" Margin="0,0,12,0" />
+                            <TextBlock Text="Boîte à outils" />
                         </StackPanel>
                     </RadioButton>
                 </StackPanel>

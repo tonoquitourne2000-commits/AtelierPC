@@ -1,186 +1,155 @@
-using System;
 using System.Diagnostics;
-using System.IO;
 using System.Runtime.CompilerServices;
-using System.Threading;
 
 namespace AtelierPC.Core.Bench;
 
+/// <summary>
+/// Charges de stabilité vérifiées : chaque calcul du processeur, chaque mot de mémoire et chaque résultat
+/// de la carte graphique est comparé à la valeur attendue. Une différence est une vraie erreur matérielle
+/// (ou un surcadencement instable), et non une estimation.
+/// Les compteurs sont lus en direct par l'interface (champs publics, mis à jour par Interlocked).
+/// </summary>
 public sealed class Stability
 {
+    /// <summary>Plafond de charge en % imposé par la surveillance thermique.</summary>
     public volatile int Ceiling = 100;
-
     public long Cycles;
-
     public long Passes;
-
     public long Errors;
-
     public long CheckedBytes;
-
     public long Frames;
-
     public volatile string LastError = "";
-
     public volatile string Phase = "";
 
-    private const uint CpuReference = 3602313876u;
+    /// <summary>Résultat attendu de 10 000 itérations de <see cref="Mix"/> à partir de 1.</summary>
+    public const uint CpuReference = 3602313876u;
 
-    public static int MemoryMiB(long available, string amount)
+    /// <summary>Taille d'un bloc de test mémoire : 1 Mio (262 144 mots de 32 bits).</summary>
+    public const int WordsPerBlock = 262_144;
+
+    /// <summary>Motifs de test de la mémoire, dans l'ordre des cases de l'interface.</summary>
+    public static readonly string[] PatternNames = { "Alterné (0101…)", "Pseudo-aléatoire", "Bit baladeur à 1", "Bit baladeur à 0", "Inversions", "Accès permutés" };
+
+    /// <summary>
+    /// Quantité de mémoire à tester (Mio) : « 25% », « 50% », « Maximum » ou un nombre de Mio.
+    /// Garde toujours au moins 2 Gio et 10 % de la mémoire libre pour Windows.
+    /// </summary>
+    public static int MemoryMiB(long availableMiB, string amount)
     {
-        long num = Math.Min(available * 9 / 10, available - 2048);
-        long num2;
-        if (amount == "Maximum")
-        {
-            num2 = num;
-        }
-        else
-        {
-            if (amount.EndsWith('%'))
-            {
-                if (int.TryParse(amount.Substring(0, amount.Length - 1), out var result) && result >= 1 && result <= 90)
-                {
-                    num2 = Math.Min(num, available * result / 100);
-                    goto IL_007f;
-                }
-            }
-            num2 = ((!int.TryParse(amount, out var result2)) ? 0 : result2);
-        }
-        goto IL_007f;
-        IL_007f:
-        long num3 = num2;
-        if (num3 < 16 || num3 > num)
-        {
-            throw new ArgumentException("RAM insuffisante ou quantité invalide (réserve de 2 Gio et 10 % minimum).");
-        }
-        return checked((int)num3);
+        long max = Math.Min(availableMiB * 9 / 10, availableMiB - 2048);
+        long wanted;
+        if (amount == "Maximum") wanted = max;
+        else if (amount.EndsWith('%') && int.TryParse(amount[..^1], out var pct) && pct is >= 1 and <= 90)
+            wanted = Math.Min(max, availableMiB * pct / 100);
+        else wanted = int.TryParse(amount, out var mib) ? mib : 0;
+
+        if (wanted < 16 || wanted > max)
+            throw new ArgumentException("Mémoire libre insuffisante ou quantité invalide (AtelierPC laisse toujours 2 Gio et 10 % à Windows).");
+        return checked((int)wanted);
     }
 
+    /// <summary>Mélange entier (bijection sur 32 bits) : sert de calcul vérifiable et de générateur de motifs.</summary>
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static uint Mix(uint x)
     {
         x ^= x >> 16;
-        x *= 2146121005;
+        x *= 0x7FEB352D;
         x ^= x >> 15;
-        x *= 2221713035u;
+        x *= 0x846CA68B;
         return x ^ (x >> 16);
     }
 
     public void Check(uint expected, uint actual, long offset, bool stop)
     {
-        if (actual != expected)
-        {
-            Interlocked.Increment(ref Errors);
-            LastError = $"Décalage {offset} octets · attendu {expected:X8} · lu {actual:X8}";
-            if (stop)
-            {
-                throw new InvalidDataException(LastError);
-            }
-        }
+        if (actual == expected) return;
+        Interlocked.Increment(ref Errors);
+        LastError = $"Décalage {offset} octets · attendu {expected:X8} · lu {actual:X8}";
+        if (stop) throw new InvalidDataException(LastError);
     }
 
+    /// <summary>Charge un fil processeur à <paramref name="load"/> % (cycles de 100 ms) avec un calcul vérifié.</summary>
     public void Cpu(int load, CancellationToken token)
     {
         while (!token.IsCancellationRequested)
         {
-            int num = Math.Min(load, Ceiling);
-            Stopwatch stopwatch = Stopwatch.StartNew();
+            int active = Math.Min(load, Ceiling);
+            var sw = Stopwatch.StartNew();
             do
             {
-                uint num2 = 1u;
-                for (int i = 0; i < 10000; i++)
-                {
-                    num2 = Mix(num2);
-                }
-                Check(3602313876u, num2, 0L, stop: true);
+                uint x = 1;
+                for (int i = 0; i < 10_000; i++) x = Mix(x);
+                Check(CpuReference, x, 0, stop: true);
                 Interlocked.Increment(ref Cycles);
             }
-            while (stopwatch.ElapsedMilliseconds < num && !token.IsCancellationRequested);
-            if (num < 100)
-            {
-                token.WaitHandle.WaitOne(100 - num);
-            }
+            while (sw.ElapsedMilliseconds < active && !token.IsCancellationRequested);
+            if (active < 100) token.WaitHandle.WaitOne(100 - active);
         }
     }
 
+    /// <summary>
+    /// Test de la mémoire sur <paramref name="mib"/> Mio : écriture d'un motif puis relecture.
+    /// <paramref name="passes"/> = 0 : en boucle jusqu'à l'arrêt.
+    /// </summary>
     public void Memory(int mib, int passes, int load, int[] modes, bool stop, CancellationToken token)
     {
-        if (mib < 1 || modes.Length == 0)
-        {
-            throw new ArgumentException("Choisir un algorithme RAM.");
-        }
-        uint[][] array = new uint[mib][];
+        if (mib < 1 || modes.Length == 0) throw new ArgumentException("Choisissez au moins un motif de test mémoire.");
+        Phase = "Réservation de la mémoire";
+        var blocks = new uint[mib][];
         for (int i = 0; i < mib; i++)
         {
             token.ThrowIfCancellationRequested();
-            array[i] = new uint[262144];
+            blocks[i] = new uint[WordsPerBlock];
         }
-        Stopwatch stopwatch = Stopwatch.StartNew();
-        for (int j = 0; passes == 0 || j < passes; j++)
+
+        var sw = Stopwatch.StartNew();
+        for (int pass = 0; passes == 0 || pass < passes; pass++)
         {
-            foreach (int num in modes)
+            foreach (int mode in modes)
             {
-                int num2 = 0;
-                while (true)
+                // Les motifs « bit baladeur » font 32 tours (un par bit), les autres un seul.
+                int rounds = mode is 2 or 3 ? 32 : 1;
+                for (int bit = 0; bit < rounds; bit++)
                 {
-                    int num3 = num2;
-                    bool flag = (uint)(num - 2) <= 1u;
-                    if (num3 >= ((!flag) ? 1 : 32))
+                    uint seed = Mix((uint)(pass + 123));
+                    // Phases : 0 écriture, 1 vérification (+ inversion pour le motif 4), 2 vérification inverse en ordre décroissant.
+                    for (int phase = 0; phase < (mode == 4 ? 3 : 2); phase++)
                     {
-                        break;
-                    }
-                    uint num4 = Mix((uint)(j + 123));
-                    for (int l = 0; l < ((num == 4) ? 3 : 2); l++)
-                    {
-                        Phase = $"Motif {num + 1} · bit {num2} · " + ((l == 0) ? "écriture" : "vérification");
+                        Phase = $"Passe {pass + 1} · {PatternNames[mode]}{(rounds > 1 ? $" · bit {bit}" : "")} · {(phase == 0 ? "écriture" : "vérification")}";
                         for (int m = 0; m < mib; m++)
                         {
                             token.ThrowIfCancellationRequested();
-                            int num5 = ((l == 2) ? (mib - 1 - m) : m);
-                            uint[] array2 = array[num5];
-                            for (int n = 0; n < 262144; n++)
+                            int b = phase == 2 ? mib - 1 - m : m;
+                            uint[] block = blocks[b];
+                            for (int n = 0; n < WordsPerBlock; n++)
                             {
-                                int num6;
-                                if (num == 5)
+                                int index = mode == 5 ? (int)((n * (seed | 1) + seed) & (WordsPerBlock - 1)) : phase == 2 ? WordsPerBlock - 1 - n : n;
+                                long word = (long)b * WordsPerBlock + index;
+                                uint value = mode switch
                                 {
-                                    num6 = (int)((n * (num4 | 1) + num4) & 0x3FFFF);
-                                }
-                                else
-                                {
-                                    num6 = ((l == 2) ? (262143 - n) : n);
-                                }
-                                long num7 = (long)num5 * 262144L + num6;
-                                uint num8 = num switch
-                                {
-                                    0 => ((num6 & 1) == 0) ? 2863311530u : 1431655765u, 
-                                    2 => (uint)(1 << num2), 
-                                    3 => (uint)(~(1 << num2)), 
-                                    _ => Mix((uint)(int)num7 ^ Mix((uint)num5 + num4)), 
+                                    0 => (index & 1) == 0 ? 0xAAAAAAAAu : 0x55555555u,
+                                    2 => 1u << bit,
+                                    3 => ~(1u << bit),
+                                    _ => Mix((uint)word ^ Mix((uint)b + seed)),
                                 };
-                                if (l == 0)
+                                if (phase == 0)
                                 {
-                                    array2[num6] = num8;
+                                    block[index] = value;
                                     continue;
                                 }
-                                Check((l == 2) ? (~num8) : num8, array2[num6], num7 * 4, stop);
-                                if (num == 4 && l == 1)
-                                {
-                                    array2[num6] = ~num8;
-                                }
+                                Check(phase == 2 ? ~value : value, block[index], word * 4, stop);
+                                if (mode == 4 && phase == 1) block[index] = ~value;
                             }
-                            if (l != 0)
+                            if (phase != 0) Interlocked.Add(ref CheckedBytes, WordsPerBlock * 4L);
+
+                            // Respect de la charge demandée (et du plafond thermique).
+                            int active = Math.Min(load, Ceiling);
+                            if (active < 100 && sw.ElapsedMilliseconds >= active)
                             {
-                                Interlocked.Add(ref CheckedBytes, 1048576L);
-                            }
-                            int num9 = Math.Min(load, Ceiling);
-                            if (num9 < 100 && stopwatch.ElapsedMilliseconds >= num9)
-                            {
-                                token.WaitHandle.WaitOne(100 - num9);
-                                stopwatch.Restart();
+                                token.WaitHandle.WaitOne(100 - active);
+                                sw.Restart();
                             }
                         }
                     }
-                    num2++;
                 }
             }
             Interlocked.Increment(ref Passes);

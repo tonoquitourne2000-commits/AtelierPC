@@ -41,6 +41,8 @@
                                 AutomationProperties.Name="{Binding Title}" />
                         <Button Style="{DynamicResource Btn.Ghost}" Content="{Binding UndoLabel}" Command="{Binding UndoCommand}"
                                 Visibility="{Binding HasUndo, Converter={StaticResource Visible}}" />
+                        <Button Style="{DynamicResource Btn.Ghost}" Content="Rapport…" Command="{Binding ReportCommand}" ToolTip="Voir cette opération dans les rapports"
+                                Visibility="{Binding HasLastResult, Converter={StaticResource Visible}}" />
                         <TextBlock Text="En cours…" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="4,0,0,0"
                                    Visibility="{Binding IsRunning, Converter={StaticResource Visible}}" />
                     </WrapPanel>

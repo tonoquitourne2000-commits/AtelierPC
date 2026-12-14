@@ -2,59 +2,312 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:AtelierPC.Controls">
+    <!-- DataContext : TestsViewModel -->
+    <UserControl.Resources>
+        <!-- Pastille d'état (StateKind : ok / warn / error / muted) -->
+        <Style x:Key="TestPill" TargetType="{x:Type Border}">
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="9,2" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="{DynamicResource Bg.Subtle}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="ok"><Setter Property="Background" Value="{DynamicResource Status.Ok.Bg}" /></DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="warn"><Setter Property="Background" Value="{DynamicResource Status.Warn.Bg}" /></DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="error"><Setter Property="Background" Value="{DynamicResource Status.Error.Bg}" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="TestPillText" TargetType="{x:Type TextBlock}">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="ok"><Setter Property="Foreground" Value="{DynamicResource Status.Ok}" /></DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="warn"><Setter Property="Foreground" Value="{DynamicResource Status.Warn}" /></DataTrigger>
+                <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Border}}" Value="error"><Setter Property="Foreground" Value="{DynamicResource Status.Error}" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Lignes de résultats d'une carte -->
+        <DataTemplate x:Key="TestLineTemplate">
+            <Border BorderBrush="{DynamicResource Border.Card}" BorderThickness="0,1,0,0" Padding="0,8">
+                <DockPanel>
+                    <Border DockPanel.Dock="Right" Style="{StaticResource TestPill}" Tag="{Binding StateKind}" Margin="10,0,0,0">
+                        <TextBlock Style="{StaticResource TestPillText}" Text="{Binding State}" />
+                    </Border>
+                    <StackPanel>
+                        <TextBlock>
+                            <Run Text="{Binding Kind, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+                            <Run Text=" · " Foreground="{DynamicResource Text.Secondary}" />
+                            <Run Text="{Binding Value, Mode=OneWay}" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" />
+                        </TextBlock>
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Text.Muted}" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+
     <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="32,26,32,28">
-            <DockPanel Margin="0,0,0,20">
-                <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Primary}" Content="Tout lancer" Command="{Binding RunAllCommand}" VerticalAlignment="Bottom" MinWidth="150"
-                        ToolTip="Processeur, mémoire, disque puis carte graphique (environ 2 minutes)" />
+            <DockPanel Margin="0,0,0,18">
+                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Bottom">
+                    <Button Style="{StaticResource Btn.Ghost}" Content="Actualiser" Command="{Binding RefreshCommand}" Margin="0,0,8,0" />
+                    <Button Style="{StaticResource Btn.Primary}" Content="Toutes les mesures" Command="{Binding RunAllCommand}" MinWidth="150"
+                            ToolTip="Performance du processeur, débit mémoire, disque système puis carte graphique (environ 2 minutes)" />
+                </WrapPanel>
                 <StackPanel>
-                    <TextBlock Style="{StaticResource Text.H1}" Text="Tests et benchmarks" />
-                    <TextBlock Style="{StaticResource Text.Muted}" FontSize="14" Margin="0,4,0,0"
-                               Text="Mesurent les performances réelles du PC. Les derniers résultats sont conservés sur la clé et utilisés par la note du PC." />
+                    <TextBlock Style="{StaticResource Text.H1}" Text="Tests du matériel" />
+                    <TextBlock Style="{StaticResource Text.Muted}" FontSize="14" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="Performance (mesure de vitesse) et stabilité (calculs vérifiés sous charge, avec surveillance de la température). Les résultats sont conservés sur la clé et repris dans les rapports." />
                 </StackPanel>
             </DockPanel>
 
-            <!-- Derniers résultats -->
-            <Border Style="{StaticResource Card}" Margin="0,0,0,14" Visibility="{Binding HasResults, Converter={StaticResource Visible}}">
+            <!-- Suivi en direct (pendant un test de stabilité) -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14" BorderBrush="{DynamicResource Accent}" Visibility="{Binding LiveVisible, Converter={StaticResource Visible}}">
                 <StackPanel>
-                    <TextBlock Text="Derniers résultats sur ce PC" Style="{StaticResource Text.H3}" Margin="0,0,0,6" />
-                    <ItemsControl ItemsSource="{Binding Results}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border BorderBrush="{DynamicResource Border.Card}" BorderThickness="0,1,0,0" Padding="0,9">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="150" />
-                                            <ColumnDefinition Width="190" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" />
-                                        <TextBlock Grid.Column="2" Text="{Binding Detail}" Style="{StaticResource Text.Muted}" />
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Primary}" Content="Arrêter le test" Command="{Binding Main.CancelCommand}"
+                                Visibility="{Binding StressRunning, Converter={StaticResource Visible}}" />
+                        <StackPanel>
+                            <TextBlock Text="Suivi en direct" Style="{StaticResource Text.H3}" />
+                            <TextBlock Text="{Binding LiveSummary}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+                    <ProgressBar Minimum="0" Maximum="100" Margin="0,12,0,4" Value="{Binding Live.Percent, Mode=OneWay, TargetNullValue=0}" />
+                    <TextBlock Style="{StaticResource Text.Muted}" FontSize="12.5">
+                        <Run Text="{Binding Live.Phase, Mode=OneWay}" />
+                        <Run Text=" · reste " /><Run Text="{Binding Live.Remaining, Mode=OneWay}" />
+                        <Run Text=" · charge appliquée " /><Run Text="{Binding Live.Ceiling, Mode=OneWay}" /><Run Text=" %" />
+                    </TextBlock>
+                    <UniformGrid Columns="4" Margin="0,12,0,0">
+                        <StackPanel Margin="0,0,10,8">
+                            <TextBlock Text="Processeur" Style="{StaticResource Text.Caption}" />
+                            <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}">
+                                <Run Text="{Binding Live.CpuTemperature, Mode=OneWay, StringFormat={}{0:0} °C, TargetNullValue=—}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Text.Muted}" FontSize="12.5" Text="{Binding Live.CpuLoad, Mode=OneWay, StringFormat=Utilisation {0:0} %, TargetNullValue=Utilisation non lue}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,8">
+                            <TextBlock Text="Carte graphique" Style="{StaticResource Text.Caption}" />
+                            <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}"
+                                       Text="{Binding Live.GpuTemperature, Mode=OneWay, StringFormat={}{0:0} °C, TargetNullValue=—}" />
+                            <TextBlock Style="{StaticResource Text.Muted}" FontSize="12.5" Text="{Binding Live.GpuLoad, Mode=OneWay, StringFormat=Utilisation {0:0} %, TargetNullValue=Utilisation non lue}" />
+                            <TextBlock Style="{StaticResource Text.Muted}" FontSize="12.5" Text="{Binding Live.VramUsedMiB, Mode=OneWay, StringFormat=Mémoire vidéo {0:N0} Mio, TargetNullValue=Mémoire vidéo non lue}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,10,8">
+                            <TextBlock Text="Mémoire vive" Style="{StaticResource Text.Caption}" />
+                            <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}"
+                                       Text="{Binding Live.RamCheckedMiB, Mode=OneWay, StringFormat={}{0:N0} Mio relus}" />
+                            <TextBlock Style="{StaticResource Text.Muted}" FontSize="12.5" Text="{Binding Live.RamFreeMiB, Mode=OneWay, StringFormat={}{0:N0} Mio libres}" />
+                            <TextBlock Style="{StaticResource Text.Muted}" FontSize="12.5" Text="{Binding Live.RamPasses, Mode=OneWay, StringFormat={}{0} passe(s) terminée(s)}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,8">
+                            <TextBlock Text="Erreurs détectées" Style="{StaticResource Text.Caption}" />
+                            <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding Live.Errors, Mode=OneWay}">
+                                <TextBlock.Style>
+                                    <Style TargetType="{x:Type TextBlock}">
+                                        <Setter Property="Foreground" Value="{DynamicResource Status.Error}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Live.Errors}" Value="0"><Setter Property="Foreground" Value="{DynamicResource Status.Ok}" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Text.Muted}" FontSize="12.5" TextWrapping="Wrap" Text="{Binding Live.LastError, Mode=OneWay}" Foreground="{DynamicResource Status.Error}" />
+                        </StackPanel>
+                    </UniformGrid>
+                    <TextBlock Text="Température maximale relevée (0 à 110 °C, ligne pointillée = seuil d'arrêt)" Style="{StaticResource Text.Caption}" Margin="0,6,0,4" />
+                    <Border Width="364" Height="94" HorizontalAlignment="Left" BorderBrush="{DynamicResource Border.Card}" BorderThickness="1" CornerRadius="6" Padding="2">
+                        <Canvas Width="360" Height="90">
+                            <Line X1="0" X2="360" Y1="{Binding LimitLineY}" Y2="{Binding LimitLineY}" Stroke="{DynamicResource Status.Error}" StrokeThickness="1" StrokeDashArray="4 3" />
+                            <Polyline Points="{Binding Curve}" Stroke="{DynamicResource Accent}" StrokeThickness="2" />
+                        </Canvas>
+                    </Border>
+                    <TextBlock Text="{Binding Live.Note, Mode=OneWay}" Style="{StaticResource Text.Muted}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Visibility="{Binding Live.Note, Converter={StaticResource Visible}}" />
                 </StackPanel>
             </Border>
 
-            <ItemsControl ItemsSource="{Binding Cards}" ItemTemplate="{StaticResource ActionCard}" ItemsPanel="{StaticResource CardGrid}"
-                          Margin="0,0,-14,0" Focusable="False" />
-
-            <!-- Test de charge de la carte graphique -->
-            <Border Style="{StaticResource Card}" Margin="0,0,0,0">
+            <!-- Réglages communs des tests de stabilité -->
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                 <StackPanel>
-                    <TextBlock Text="Test de charge de la carte graphique" Style="{StaticResource Text.H3}" />
-                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,4,0,12"
-                               Text="Fait travailler la carte graphique à pleine charge pour révéler une surchauffe, un ventilateur défaillant ou un pilote instable (écran noir, clignotement). Arrêt automatique au-delà de 92 °C ; bouton Arrêter disponible à tout moment." />
+                    <TextBlock Text="Réglages des tests de stabilité" Style="{StaticResource Text.H3}" />
+                    <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,10"
+                               Text="Charge progressive, réduite automatiquement à l'approche du seuil ; arrêt immédiat au seuil, à la première erreur signalée par Windows (WHEA, pilote graphique) et avec « Arrêter ». Aucun test ne démarre si la température ne peut pas être lue." />
                     <WrapPanel>
-                        <Button Style="{StaticResource Btn.Secondary}" Content="1 minute" Command="{Binding StressCommand}" CommandParameter="1" Margin="0,0,8,0" MinWidth="110" />
-                        <Button Style="{StaticResource Btn.Secondary}" Content="5 minutes" Command="{Binding StressCommand}" CommandParameter="5" Margin="0,0,8,0" MinWidth="110" />
-                        <Button Style="{StaticResource Btn.Secondary}" Content="10 minutes" Command="{Binding StressCommand}" CommandParameter="10" Margin="0,0,8,0" MinWidth="110" />
+                        <StackPanel Margin="0,0,24,8">
+                            <TextBlock Text="Durée" Style="{StaticResource Text.Caption}" Margin="0,0,0,4" />
+                            <ComboBox Width="200" ItemsSource="{Binding Durations}" SelectedItem="{Binding Duration}" DisplayMemberPath="Label" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,24,8">
+                            <TextBlock Style="{StaticResource Text.Caption}" Margin="0,0,0,4">
+                                <Run Text="Charge visée : " /><Run Text="{Binding Load, Mode=OneWay}" /><Run Text=" %" />
+                            </TextBlock>
+                            <Slider Width="200" Minimum="20" Maximum="100" TickFrequency="10" IsSnapToTickEnabled="True" Value="{Binding Load}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,8">
+                            <TextBlock Style="{StaticResource Text.Caption}" Margin="0,0,0,4">
+                                <Run Text="Seuil d'arrêt : " /><Run Text="{Binding Limit, Mode=OneWay}" /><Run Text=" °C" />
+                            </TextBlock>
+                            <Slider Width="200" Minimum="60" Maximum="95" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding Limit}" />
+                        </StackPanel>
                     </WrapPanel>
-                    <TextBlock Style="{StaticResource Text.Caption}" Margin="0,12,0,0"
-                               Text="Pour suivre les températures pendant le test, ouvrez ensuite la page Matériel et capteurs." />
+                </StackPanel>
+            </Border>
+
+            <!-- Cartes des composants -->
+            <UniformGrid Columns="{Binding ActualWidth, RelativeSource={RelativeSource Self}, Converter={StaticResource Columns}, ConverterParameter=520}" Margin="0,0,-14,0">
+
+                <!-- Processeur -->
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+                    <StackPanel>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource TestPill}" Tag="{Binding CpuState}">
+                                <TextBlock Style="{StaticResource TestPillText}" Text="{Binding CpuVerdict}" />
+                            </Border>
+                            <c:IconView DockPanel.Dock="Left" Data="{StaticResource Icon.Chip}" Margin="0,0,10,0" Foreground="{DynamicResource Accent}" />
+                            <TextBlock Text="Processeur" Style="{StaticResource Text.H3}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding CpuName}" Style="{StaticResource Text.Muted}" Margin="0,4,0,10" TextWrapping="Wrap" />
+                        <TextBlock Style="{StaticResource Text.Body}" FontSize="13" TextWrapping="Wrap"
+                                   Text="Performance : score sur un cœur et sur tous les cœurs (environ 30 s). Stabilité : chaque résultat de calcul est comparé à la valeur attendue, sous charge." />
+                        <WrapPanel Margin="0,10,0,4">
+                            <Button Style="{StaticResource Btn.Secondary}" Content="Mesurer la performance" Command="{Binding CpuBenchCommand}" Margin="0,0,8,8" />
+                            <ComboBox Width="190" ItemsSource="{Binding Cores}" SelectedItem="{Binding Core}" DisplayMemberPath="Label" Margin="0,0,8,8" ToolTip="Charge sur tous les cœurs, ou sur un seul cœur logique" />
+                            <Button Style="{StaticResource Btn.Primary}" Content="Test de stabilité" Command="{Binding CpuStabilityCommand}" Margin="0,0,0,8" />
+                        </WrapPanel>
+                        <ItemsControl ItemsSource="{Binding CpuLines}" ItemTemplate="{StaticResource TestLineTemplate}" Focusable="False" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Carte graphique -->
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+                    <StackPanel>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource TestPill}" Tag="{Binding GpuState}">
+                                <TextBlock Style="{StaticResource TestPillText}" Text="{Binding GpuVerdict}" />
+                            </Border>
+                            <c:IconView DockPanel.Dock="Left" Data="{StaticResource Icon.Gauge}" Margin="0,0,10,0" Foreground="{DynamicResource Accent}" />
+                            <TextBlock Text="Carte graphique" Style="{StaticResource Text.H3}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <ComboBox Margin="0,8,0,4" ItemsSource="{Binding Adapters}" SelectedItem="{Binding Adapter}" DisplayMemberPath="Label" />
+                        <TextBlock Text="{Binding GpuMessage}" Foreground="{DynamicResource Status.Warn}" FontSize="12.5" TextWrapping="Wrap"
+                                   Visibility="{Binding GpuMessage, Converter={StaticResource Visible}}" />
+                        <TextBlock Style="{StaticResource Text.Body}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Text="Stabilité : calculs vérifiés sur la carte choisie, avec utilisation, température et mémoire vidéo en direct ; arrêt si le pilote se réinitialise (écran noir, clignotement)." />
+                        <CheckBox Margin="0,8,0,0" IsChecked="{Binding LargeGpuBuffer}" Content="Tampon de 32 Mio (sollicite davantage la mémoire vidéo)" />
+                        <WrapPanel Margin="0,10,0,4">
+                            <Button Style="{StaticResource Btn.Secondary}" Content="Mesurer la performance" Command="{Binding GpuBenchCommand}" Margin="0,0,8,8" />
+                            <Button Style="{StaticResource Btn.Primary}" Content="Test de stabilité" Command="{Binding GpuStabilityCommand}" Margin="0,0,0,8" />
+                        </WrapPanel>
+                        <Expander Header="Test de chauffe (charge maximale, sans vérification des calculs)" Foreground="{DynamicResource Text.Secondary}" Margin="0,0,0,6">
+                            <StackPanel Margin="0,6,0,0">
+                                <TextBlock Style="{StaticResource Text.Muted}" FontSize="12.5" TextWrapping="Wrap"
+                                           Text="Révèle une surchauffe ou un ventilateur défaillant. Refusé si la température de la carte n'est pas lisible ; arrêt automatique à 92 °C." />
+                                <WrapPanel Margin="0,8,0,0">
+                                    <Button Style="{StaticResource Btn.Ghost}" Content="1 minute" Command="{Binding GpuHeatCommand}" CommandParameter="1" Margin="0,0,6,0" />
+                                    <Button Style="{StaticResource Btn.Ghost}" Content="5 minutes" Command="{Binding GpuHeatCommand}" CommandParameter="5" Margin="0,0,6,0" />
+                                    <Button Style="{StaticResource Btn.Ghost}" Content="10 minutes" Command="{Binding GpuHeatCommand}" CommandParameter="10" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Expander>
+                        <ItemsControl ItemsSource="{Binding GpuLines}" ItemTemplate="{StaticResource TestLineTemplate}" Focusable="False" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Mémoire vive -->
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+                    <StackPanel>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource TestPill}" Tag="{Binding RamState}">
+                                <TextBlock Style="{StaticResource TestPillText}" Text="{Binding RamVerdict}" />
+                            </Border>
+                            <c:IconView DockPanel.Dock="Left" Data="{StaticResource Icon.Box}" Margin="0,0,10,0" Foreground="{DynamicResource Accent}" />
+                            <TextBlock Text="Mémoire vive" Style="{StaticResource Text.H3}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding RamInfo}" Style="{StaticResource Text.Muted}" Margin="0,4,0,8" TextWrapping="Wrap" />
+                        <TextBlock Style="{StaticResource Text.Body}" FontSize="13" TextWrapping="Wrap"
+                                   Text="Le débit mesure la vitesse : il ne trouve pas les erreurs. La recherche d'erreurs écrit des motifs dans la mémoire choisie puis vérifie chaque mot relu." />
+                        <Grid Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Quantité à tester (% ou Mio)" Style="{StaticResource Text.Caption}" Margin="0,0,0,4" />
+                                <ComboBox Width="150" IsEditable="True" ItemsSource="{Binding AmountPresets}" Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Passes (0 = en boucle)" Style="{StaticResource Text.Caption}" Margin="0,0,0,4" />
+                                <TextBox Width="110" Text="{Binding Passes, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="{Binding AmountPreview}" Style="{StaticResource Text.Muted}" FontSize="12.5" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        <TextBlock Text="Motifs" Style="{StaticResource Text.Caption}" Margin="0,10,0,4" />
+                        <ItemsControl ItemsSource="{Binding Patterns}" Focusable="False">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox Content="{Binding Name}" IsChecked="{Binding Active}" Margin="0,0,14,6" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <CheckBox Content="Arrêter dès la première erreur" IsChecked="{Binding StopOnFirstError}" Margin="0,4,0,0" />
+                        <WrapPanel Margin="0,10,0,4">
+                            <Button Style="{StaticResource Btn.Secondary}" Content="Mesurer le débit" Command="{Binding RamBenchCommand}" Margin="0,0,8,8" />
+                            <Button Style="{StaticResource Btn.Primary}" Content="Rechercher les erreurs" Command="{Binding RamStabilityCommand}" Margin="0,0,8,8" />
+                            <Button Style="{StaticResource Btn.Ghost}" Content="Diagnostic mémoire Windows…" Command="{Binding MemoryDiagnosticCommand}" Margin="0,0,0,8"
+                                    ToolTip="Test complet hors de Windows, au redémarrage (outil de Microsoft)" />
+                        </WrapPanel>
+                        <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap" Margin="0,0,0,6"
+                                   Text="Sous Windows, seule la mémoire allouée au test est vérifiée ; pour toute la mémoire, utiliser le diagnostic Windows au redémarrage." />
+                        <ItemsControl ItemsSource="{Binding RamLines}" ItemTemplate="{StaticResource TestLineTemplate}" Focusable="False" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Stockage -->
+                <Border Style="{StaticResource Card}" Margin="0,0,14,14">
+                    <StackPanel>
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Style="{StaticResource TestPill}" Tag="{Binding DiskState}">
+                                <TextBlock Style="{StaticResource TestPillText}" Text="{Binding DiskVerdict}" />
+                            </Border>
+                            <c:IconView DockPanel.Dock="Left" Data="{StaticResource Icon.Drive}" Margin="0,0,10,0" Foreground="{DynamicResource Accent}" />
+                            <TextBlock Text="Stockage (SSD / HDD)" Style="{StaticResource Text.H3}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Text.Body}" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Text="Santé SMART (lecture seule) et mesure de lecture / écriture sur un fichier temporaire de 1 Go, supprimé à la fin. L'écriture est refusée sur un disque en mauvais état, protégé en écriture ou, hors disque Windows, à surveiller." />
+                        <TextBlock Text="Lecteur pour la mesure de lecture / écriture" Style="{StaticResource Text.Caption}" Margin="0,10,0,4" />
+                        <ComboBox ItemsSource="{Binding Drives}" SelectedItem="{Binding Drive}" DisplayMemberPath="Label" />
+                        <WrapPanel Margin="0,10,0,4">
+                            <Button Style="{StaticResource Btn.Primary}" Content="Lire la santé SMART" Command="{Binding SmartCommand}" Margin="0,0,8,8" />
+                            <Button Style="{StaticResource Btn.Secondary}" Content="Mesurer lecture / écriture" Command="{Binding DiskBenchCommand}" Margin="0,0,8,8" />
+                            <Button Style="{StaticResource Btn.Ghost}" Content="Analyse de surface…" Command="{Binding SurfaceCommand}" Margin="0,0,0,8"
+                                    ToolTip="Page Récupération : lecture de toute la surface, sans écriture" />
+                        </WrapPanel>
+                        <ItemsControl ItemsSource="{Binding DiskLines}" ItemTemplate="{StaticResource TestLineTemplate}" Focusable="False" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- Test combiné -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="Test combiné" Style="{StaticResource Text.H3}" />
+                    <TextBlock Style="{StaticResource Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,10"
+                               Text="Charge plusieurs composants en même temps (alimentation et refroidissement sollicités), avec les réglages ci-dessus. Chaque composant garde sa propre vérification." />
+                    <WrapPanel>
+                        <CheckBox Content="Processeur" IsChecked="{Binding CombinedCpu}" Margin="0,0,18,8" />
+                        <CheckBox Content="Mémoire vive" IsChecked="{Binding CombinedRam}" Margin="0,0,18,8" />
+                        <CheckBox Content="Carte graphique choisie" IsChecked="{Binding CombinedGpu}" Margin="0,0,18,8" />
+                        <Button Style="{StaticResource Btn.Primary}" Content="Lancer le test combiné" Command="{Binding CombinedCommand}" Margin="0,0,0,8" />
+                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Text.Caption}" TextWrapping="Wrap"
+                               Text="Ce test ne diagnostique pas une alimentation à lui seul. Un arrêt brutal du PC pendant le test oriente vers l'alimentation ou la surchauffe." />
                 </StackPanel>
             </Border>
         </StackPanel>

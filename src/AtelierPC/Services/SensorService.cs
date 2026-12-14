@@ -114,7 +114,7 @@ public sealed class SensorService : IDisposable
 
     private static double? MaxOf(List<SensorSample> list, string kind, string? preferName = null)
     {
-        var temps = list.Where(s => s.HardwareKind == kind && s.Type == "Temperature" && s.Value is > 0 and < 150).ToList();
+        var temps = list.Where(s => s.HardwareKind == kind && s.Type == "Temperature" && Core.Bench.ThermalGuard.Absolute(s.Name) && s.Value is > 0 and < 150).ToList();
         if (temps.Count == 0) return null;
         if (preferName is not null && temps.FirstOrDefault(t => t.Name.Equals(Core.Diagnostics.SensorNames.French(preferName), StringComparison.OrdinalIgnoreCase)) is { } p) return p.Value;
         var package = temps.FirstOrDefault(t => t.Name.Contains("boîtier", StringComparison.OrdinalIgnoreCase) || t.Name.Contains("Tctl", StringComparison.OrdinalIgnoreCase));
@@ -127,10 +127,17 @@ public sealed class SensorService : IDisposable
         foreach (var s in hw.Sensors)
         {
             var type = s.SensorType.ToString();
-            if (type is not ("Temperature" or "Load" or "Clock" or "Fan" or "Power" or "Voltage" or "Data" or "Level" or "Control")) continue;
+            if (type is not ("Temperature" or "Load" or "Clock" or "Fan" or "Power" or "Voltage" or "Data" or "SmallData" or "Level" or "Control")) continue;
             list.Add(new SensorSample(s.Identifier.ToString(), root.Name, kind, Core.Diagnostics.SensorNames.French(s.Name), type, s.Value, s.Min, s.Max));
         }
     }
+
+    /// <summary>Mémoire vidéo utilisée (Mio) par la carte <paramref name="adapter"/>, si le pilote la publie.</summary>
+    public static double? VramUsedMiB(IEnumerable<SensorSample> samples, string adapter) =>
+        samples.Where(s => s.HardwareKind == "gpu" && s.Type == "SmallData" && s.Value.HasValue
+                           && s.Hardware.Trim().Equals(adapter.Trim(), StringComparison.OrdinalIgnoreCase)
+                           && (s.Name.Contains("utilisée", StringComparison.OrdinalIgnoreCase) || s.Name.Contains("Used", StringComparison.OrdinalIgnoreCase)))
+               .Select(s => (double?)s.Value).Max();
 
     public static string KindOf(HardwareType t) => t switch
     {
@@ -152,6 +159,7 @@ public sealed class SensorService : IDisposable
         "Power" => $"{x.ToString("0.0", Fr)} W",
         "Voltage" => $"{x.ToString("0.000", Fr)} V",
         "Data" => $"{x.ToString("0.0", Fr)} Go",
+        "SmallData" => $"{x.ToString("0", Fr)} Mo",
         _ => x.ToString("0.##", Fr),
     };
 
@@ -164,6 +172,7 @@ public sealed class SensorService : IDisposable
         "Power" => "Puissances",
         "Voltage" => "Tensions",
         "Data" => "Mémoire",
+        "SmallData" => "Mémoire vidéo",
         "Level" => "Niveaux",
         "Control" => "Commandes de ventilation",
         _ => type,
