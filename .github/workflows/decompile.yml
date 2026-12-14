@@ -2,6 +2,8 @@ name: Decompilation 2.5
 on:
   push:
     branches: [ decompilation-2.5 ]
+permissions:
+  contents: write
 jobs:
   decompile:
     runs-on: windows-latest
@@ -13,6 +15,7 @@ jobs:
             8.0.x
             10.0.x
       - name: ILSpy
+        if: hashFiles('out/AtelierPC/AtelierPC.csproj') == ''
         shell: pwsh
         run: |
           dotnet tool install -g ilspycmd
@@ -20,7 +23,12 @@ jobs:
           ilspycmd -p -o out/AtelierPC.Core -r dlls dlls/AtelierPC.Core.dll
           ilspycmd -p -o out/AtelierPC -r dlls dlls/AtelierPC.dll
           Get-ChildItem out -Recurse | Measure-Object | Select-Object Count
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sources-decompilees
-          path: out
+      - name: Envoyer les sources sur la branche
+        if: hashFiles('out/AtelierPC/AtelierPC.csproj') != ''
+        shell: pwsh
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add out
+          git commit -m "Sources décompilées [skip ci]"
+          git push
