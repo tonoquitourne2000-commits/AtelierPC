@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>AtelierPC.Core</AssemblyName>
+    <GenerateAssemblyInfo>False</GenerateAssemblyInfo>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <PropertyGroup>
+    <LangVersion>14.0</LangVersion>
+    <AllowUnsafeBlocks>True</AllowUnsafeBlocks>
+    <CheckForOverflowUnderflow>False</CheckForOverflowUnderflow>
+  </PropertyGroup>
+  <PropertyGroup>
+    <RootNamespace />
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="AtelierPC.Scripts.BitLockerKeys.ps1" />
+    <None Remove="AtelierPC.Scripts.DiagnosticReport.ps1" />
+    <None Remove="AtelierPC.Scripts.DiskHealth.ps1" />
+    <None Remove="AtelierPC.Scripts.Disks.ps1" />
+    <None Remove="AtelierPC.Scripts.EmptyRecycleBin.ps1" />
+    <None Remove="AtelierPC.Scripts.FullDiagnostic.ps1" />
+    <None Remove="AtelierPC.Scripts.NetworkTest.ps1" />
+    <None Remove="AtelierPC.Scripts.OemKey.ps1" />
+    <None Remove="AtelierPC.Scripts.OfficeActivate.ps1" />
+    <None Remove="AtelierPC.Scripts.RecentErrors.ps1" />
+    <None Remove="AtelierPC.Scripts.RestartExplorer.ps1" />
+    <None Remove="AtelierPC.Scripts.Startup.ps1" />
+    <None Remove="AtelierPC.Scripts.SystemInfo.ps1" />
+    <None Remove="AtelierPC.Scripts.Tools.ps1" />
+    <None Remove="AtelierPC.Scripts.Win11Check.ps1" />
+    <None Remove="AtelierPC.Scripts.WindowsUpdate.ps1" />
+    <None Remove="AtelierPC.Scripts.Workshop.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.BitLockerKeys.ps1" LogicalName="AtelierPC.Scripts.BitLockerKeys.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.DiagnosticReport.ps1" LogicalName="AtelierPC.Scripts.DiagnosticReport.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.DiskHealth.ps1" LogicalName="AtelierPC.Scripts.DiskHealth.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.Disks.ps1" LogicalName="AtelierPC.Scripts.Disks.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.EmptyRecycleBin.ps1" LogicalName="AtelierPC.Scripts.EmptyRecycleBin.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.FullDiagnostic.ps1" LogicalName="AtelierPC.Scripts.FullDiagnostic.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.NetworkTest.ps1" LogicalName="AtelierPC.Scripts.NetworkTest.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.OemKey.ps1" LogicalName="AtelierPC.Scripts.OemKey.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.OfficeActivate.ps1" LogicalName="AtelierPC.Scripts.OfficeActivate.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.RecentErrors.ps1" LogicalName="AtelierPC.Scripts.RecentErrors.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.RestartExplorer.ps1" LogicalName="AtelierPC.Scripts.RestartExplorer.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.Startup.ps1" LogicalName="AtelierPC.Scripts.Startup.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.SystemInfo.ps1" LogicalName="AtelierPC.Scripts.SystemInfo.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.Tools.ps1" LogicalName="AtelierPC.Scripts.Tools.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.Win11Check.ps1" LogicalName="AtelierPC.Scripts.Win11Check.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.WindowsUpdate.ps1" LogicalName="AtelierPC.Scripts.WindowsUpdate.ps1" />
+    <EmbeddedResource Include="AtelierPC.Scripts.Workshop.ps1" LogicalName="AtelierPC.Scripts.Workshop.ps1" />
+  </ItemGroup>
+  <ItemGroup />
+</Project>
