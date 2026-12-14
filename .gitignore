@@ -1,0 +1,13 @@
+bin/
+obj/
+publish/
+artifacts/
+*.user
+*.suo
+.vs/
+.vscode/
+*.tmp
+# Données produites sur la clé pendant les essais
+Journaux/
+Rapports/
+Etat/
