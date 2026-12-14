@@ -102,7 +102,7 @@ public static class GpuBenchmark
             // Un test de charge sans surveillance de température ferait courir un risque inutile au matériel.
             if (!await sensors.EnsureOpenAsync().ConfigureAwait(false))
                 return ActionResult.Failed("Capteurs indisponibles : test de charge non lancé (la température de la carte doit être surveillée).");
-            await Task.Run(sensors.Read, ctx.Token).ConfigureAwait(false);
+            await Task.Run(() => sensors.Read(), ctx.Token).ConfigureAwait(false);
             if (sensors.GpuTemperature is not double t)
                 return ActionResult.Failed("Température de la carte graphique non lisible : test de charge non lancé. La mesure de performance simple reste disponible.");
             if (t >= AbortTemperatureC)

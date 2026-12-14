@@ -49,7 +49,7 @@ public static class DriveTrend
         Delta("Erreurs média", a.Media, b.Media);
         Delta("Réallocations", a.Reallocated, b.Reallocated);
         Delta("Secteurs en attente", a.Pending, b.Pending);
-        Delta("Incor\u00adrigibles", a.Uncorrectable, b.Uncorrectable);
+        Delta("Secteurs incorrigibles", a.Uncorrectable, b.Uncorrectable);
         Delta("Erreurs de liaison", a.Link, b.Link);
         Delta("Arrêts brutaux", a.Unsafe, b.Unsafe);
         if (b.State > a.State && a.State != DiskHealth.Inconnu)

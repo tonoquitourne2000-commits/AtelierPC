@@ -131,7 +131,6 @@ public static class ReportPdf
         {
             _doc.Info.Title = $"{company} · {title}";
             _doc.Info.Author = company;
-            _doc.Info.Creator = "AtelierPC";
             _shortTitle = $"{company} · {title} · {date:dd/MM/yyyy HH:mm}";
             NewPage();
             // En-tête de la première page

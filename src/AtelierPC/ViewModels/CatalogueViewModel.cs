@@ -11,6 +11,7 @@ using AtelierPC.Core.Config;
 using AtelierPC.Core.Disks;
 using AtelierPC.Core.Execution;
 using AtelierPC.Core.Logging;
+using AtelierPC.Core.Model;
 using AtelierPC.Core.Reports;
 using AtelierPC.Dialogs;
 using AtelierPC.Services;

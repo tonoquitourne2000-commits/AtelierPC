@@ -1,4 +1,4 @@
-# Fonctionnalités d'AtelierPC (version 2)
+# Fonctionnalités d'AtelierPC (version 3)
 
 Chaque action affiche un **niveau de risque** :
 *Sans risque* (lecture seule), *Modifie le système*, *Sensible* (confirmation obligatoire).
@@ -33,7 +33,9 @@ Une seule action système s'exécute à la fois ; la progression et le journal s
 
 | Action | Détail |
 |---|---|
-| Installer des logiciels | Catalogue à cocher (Firefox **en français**, VLC, 7-Zip par défaut, modifiable), winget silencieux, **installateurs demandés en français** (`--locale fr-FR`, repli automatique sur l'installateur standard qui suit la langue de Windows), codes winget interprétés (« déjà installé », « redémarrage requis »…) |
+| Catalogue de logiciels (façon Ninite) | 58 logiciels classés par catégorie (navigateurs, bureautique, multimédia, archives, communication, jeux, graphisme, diagnostic, assistance, développement), chacun avec une pastille, son nom et une courte description ; recherche, filtre par catégorie ; **résumé de la sélection** ; **seule la sélection est installée**, un logiciel après l'autre, avec un **état par logiciel** (en attente, en cours, réussi, à vérifier, échec avec le message de winget) et une barre de progression ; « Réessayer les échecs », « Arrêter après le logiciel en cours », mise à jour et désinstallation à l'unité, détection des logiciels déjà installés. Source : dépôt officiel WinGet (Microsoft), installation silencieuse, **installateurs demandés en français** (`--locale fr-FR`, repli automatique). Liste modifiable sans recompiler dans `config\catalogue.json` ; les logiciels de Paramètres s'y ajoutent (« Mes logiciels ») |
+| Profils | Sélections enregistrées sur la clé (Standard FH, PC Gamer, Bureautique, Diagnostic atelier…), profil coché à l'ouverture, import / export |
+| Préparation personnalisée | Étapes à cocher et à réordonner (installation de la sélection, Windows Update, mises à jour, Defender, icône Ce PC, réglages Windows 11, mesures, SMART, rapport complet) ; arrêt à la première étape non réussie |
 | Windows Update | API native de Windows Update : logiciels **et pilotes**, progression par mise à jour, mises à jour interactives ignorées et signalées |
 | Mettre à jour les logiciels | `winget upgrade --all` ; un échec partiel est un avertissement, pas une erreur |
 | Mettre à jour Microsoft Defender | `MpCmdRun -SignatureUpdate` ; Defender absent = simple avertissement |
@@ -110,18 +112,25 @@ Une seule action système s'exécute à la fois ; la progression et le journal s
 - Températures du processeur : nécessitent le pilote **PawnIO**. S'il manque, un bandeau le signale et propose son installation
   **uniquement après confirmation** (installateur placé dans `Outils\PawnIO\`, sinon le site officiel s'ouvre).
 
-## Tests et benchmarks
+## Tests du matériel
 
-| Test | Détail |
+Une carte par composant, avec un état (non testé, aucune erreur, à vérifier, erreurs), les derniers résultats datés et les boutons de test.
+Les **mesures de performance** (vitesse) et les **tests de stabilité** (calculs vérifiés sous charge) sont séparés et nommés comme tels.
+
+| Composant | Tests |
 |---|---|
-| Processeur | Un cœur puis tous les cœurs (calculs flottants et entiers), en points (≈ 1 000 / 7 500 pour un PC de bureau récent de milieu de gamme) |
-| Mémoire | Débit de copie (Go/s) et temps d'accès (ns) |
-| Disque système | Fichier temporaire de 1 Go (supprimé) : lecture / écriture séquentielles, 4 Ko aléatoire en lecture et écriture, 4 Ko à 32 requêtes ; cache Windows contourné ; refusé si le disque est en mauvais état |
-| Carte graphique | Puissance de calcul DirectX 11 (GFLOPS), sur la carte la plus puissante du PC |
-| Test de charge de la carte graphique | 1, 5 ou 10 minutes à pleine charge, température surveillée, **arrêt automatique à 92 °C** ; détecte surchauffe et pilote instable |
-| Tout lancer | Les quatre tests à la suite |
+| Processeur | Performance sur un cœur et sur tous les cœurs (points) ; **stabilité** sur tous les cœurs ou sur un cœur logique choisi : chaque résultat de calcul est comparé à la valeur attendue |
+| Carte graphique | Choix de la carte ; performance DirectX 11 (GFLOPS) ; **stabilité** : calculs vérifiés sur la carte, utilisation, température et mémoire vidéo en direct, arrêt si le pilote se réinitialise (événement Display 4101) ; test de chauffe 1 / 5 / 10 min (refusé si la température n'est pas lisible, arrêt à 92 °C) |
+| Mémoire vive | Débit (Go/s, temps d'accès) **présenté comme une mesure de vitesse, pas une recherche d'erreurs** ; **recherche d'erreurs** : quantité au choix (% de la mémoire libre, « Maximum » ou Mio, 2 Gio et 10 % toujours laissés à Windows), nombre de passes, 6 motifs (alterné, pseudo-aléatoire, bit baladeur à 1 / à 0, inversions, accès permutés), arrêt à la première erreur, mémoire totale / utilisée / libre affichée ; lien vers le Diagnostic de la mémoire Windows (test complet au redémarrage) |
+| Stockage | Santé SMART ; lecture et écriture séquentielles et aléatoires (fichier temporaire de 1 Go supprimé) **sur le lecteur choisi** ; refusé sur un disque en mauvais état, protégé en écriture, hors ligne ou (hors disque Windows) à surveiller ; lien vers l'analyse de surface en lecture seule |
+| Test combiné | Processeur + mémoire + carte graphique en même temps |
 
-Les derniers résultats sont conservés sur la clé (`Etat\<PC>_tests.json`) et utilisés par la note.
+Réglages communs des tests de stabilité : durée (1 min à 2 h, ou jusqu'à l'arrêt), charge visée, seuil de température.
+Aucun test de stabilité ne démarre sans température lisible ; la charge baisse à l'approche du seuil et s'arrête au seuil,
+à la première erreur matérielle signalée par Windows (WHEA) et avec « Arrêter ». **Suivi en direct** : progression, températures,
+utilisations, mémoire vidéo, mémoire relue, erreurs, courbe de température. Une trace est écrite dans le dossier Rapports du poste.
+
+Les derniers résultats sont conservés sur la clé (`Etat\<PC>_tests.json`) et repris par la note et les rapports.
 
 ## Personnalisation (tout est réversible, l'état actuel est affiché)
 
@@ -133,14 +142,41 @@ Les derniers résultats sont conservés sur la clé (`Etat\<PC>_tests.json`) et 
 | Touche F8 au démarrage | « Démarrage standard » |
 | Microsoft Edge discret (pas de préchargement, d'arrière-plan, d'assistant, de raccourci) | « Rétablir » ; Edge n'est jamais désinstallé |
 | Redémarrer l'Explorateur | — |
+| **Icône « Ce PC » sur le bureau** (un clic), et dossier utilisateur, Réseau, Panneau de configuration | « Revenir à l'origine » |
+| Extensions des fichiers, fichiers cachés, Explorateur ouvert sur Ce PC | « Revenir à l'origine » |
+| Barre des tâches : recherche en icône, bouton Vue des tâches, widgets ; menu Démarrer sans suggestions ni recherche Bing | « Revenir à l'origine » |
+| Mode sombre, Verr. Num. activé au démarrage | « Revenir à l'origine » |
+| **Tout restaurer** | Remet tous les réglages de confort modifiés par AtelierPC dans leur état d'origine |
+| Télémétrie Windows, désinstallation d'OneDrive ou d'Edge (confirmée) | Valeur d'origine sauvegardée |
+| Atelier réseau : blocage Internet d'une application (pare-feu), serveurs DNS (sauvegarde et restauration), pause de Windows Update, confidentialité renforcée | Boutons de retrait / restauration |
+
+Pour les réglages de confort, la valeur d'origine est sauvegardée une seule fois (`Etat\<PC>_personnalisation.json`) :
+« Revenir à l'origine » la remet exactement, ou rétablit le réglage par défaut de Windows si AtelierPC ne l'avait jamais modifié.
 
 Un avertissement s'affiche si AtelierPC tourne sous un autre compte que la session ouverte
 (les réglages « compte en cours » s'appliqueraient au mauvais compte).
 
+## Rapports
+
+- **Rapport complet** (processeur, carte graphique, mémoire, stockage, informations du PC, anomalies, opérations de la session)
+  et **rapport par composant**, chacun en **HTML et en PDF** (A4, tableaux, pastilles colorées, numéros de page).
+- Chaque résultat indique sa date et, pour les tests de stabilité, sa durée ; un test non réalisé apparaît « Non testé ».
+- **Rapports enregistrés** : liste de tous les rapports de la clé (tests, diagnostic, SMART, surface…), recherche, ouverture HTML / PDF, suppression.
+- Synthèse d'intervention (extrait du journal) exportable en HTML, PDF, texte, JSON ou CSV ; historique des opérations archivé.
+- En-tête (nom de l'atelier, activité, coordonnées) réglable dans Paramètres.
+- Bouton « Rapport… » sur chaque carte d'action : ouvre la page Rapports filtrée sur cette opération.
+
+## Boîte à outils
+
+Audit et profils de réglages Windows, applications Windows facultatives, processus et services, thème automatique,
+luminosité des écrans (WMI et DDC/CI), nettoyage sélectif, sauvegarde des préférences de logiciels,
+reconnaissance de texte et QR codes (local), blocage local de domaines (fichier hosts sauvegardé).
+
 ## Journaux et Paramètres
 
 - Liste des journaux de la clé, lecture dans l'application, accès aux dossiers Journaux et Rapports.
-- Paramètres : thème, mode simulation, techniciens, **catalogue de logiciels modifiable** (nom, identifiant winget, par défaut),
+- Paramètres : thème, mode simulation, techniciens, **en-tête des rapports** (atelier, activité, coordonnées),
+  **Mes logiciels** (nom, identifiant winget, inclus dans la préparation standard),
   **version de Windows visée** par la mise à niveau, éditions Office proposées, présence de l'ODT, emplacements.
 - Un fichier `settings.json` d'AtelierPC 1.x est mis à jour automatiquement (ajout de Microsoft 365 et d'Office 2024 en tête de liste).
 
