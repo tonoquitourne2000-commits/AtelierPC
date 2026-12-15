@@ -3,13 +3,14 @@ ATELIERPC - FH INFORMATIQUE 54
 
 CONTENU DE LA CLÉ
   AtelierPC.exe           L'application (aucune installation nécessaire)
-  config\settings.json    Catalogue de logiciels et éditions Office (aucun secret)
+  config\settings.json    En-tête des rapports, Mes logiciels et éditions Office (aucun secret)
+  config\catalogue.json   Catalogue de logiciels de la page Préparation (une ligne par logiciel)
   config\preferences.json Techniciens, thème, mode simulation (créé automatiquement)
   OfficeODT\              Déposez ici setup.exe (Office Deployment Tool de Microsoft)
   Outils\smartmontools\   smartctl.exe : lecture SMART des disques (logiciel libre GPL, voir SOURCE_OFFER.txt)
   Outils\PawnIO\          Facultatif : installateur du pilote PawnIO (températures du processeur)
   Journaux\               Un journal par jour et par poste (créé automatiquement)
-  Rapports\               Rapports HTML (diagnostic complet, santé des disques, analyses de surface…)
+  Rapports\               Rapports HTML et PDF (tests, diagnostic complet, santé des disques, surface…)
   Etat\                   États d'origine sauvegardés, notes des PC et résultats des tests
 
 LANCEMENT
@@ -37,6 +38,21 @@ MODE LABO (récupération de données)
   L'état d'origine du poste est sauvegardé dans Etat\ avant toute modification.
   Tant qu'il est actif, un bandeau orange l'indique sur toutes les pages.
   Revenez à l'état d'origine AVANT de rendre le poste.
+
+NOUVEAUTÉS DE LA VERSION 3
+  - Préparation : catalogue de 58 logiciels façon Ninite (cocher, résumé, installer
+    uniquement la sélection, état de chaque installation, réessayer les échecs),
+    profils et préparation personnalisée. Ajout d'un logiciel : config\catalogue.json.
+  - Tests : une carte par composant (processeur, carte graphique, mémoire, stockage),
+    performance ET stabilité vérifiée, suivi en direct des températures, de
+    l'utilisation et de la mémoire vidéo, recherche d'erreurs mémoire réglable,
+    test du disque sur le lecteur choisi, test combiné.
+  - Rapports : rapport complet et par composant, en HTML et en PDF, liste des
+    rapports enregistrés. En-tête de l'atelier réglable dans Paramètres.
+  - Personnalisation : icône « Ce PC » en un clic et autres réglages de confort,
+    état affiché, retour à l'état d'origine et « Tout restaurer » ; atelier réseau
+    (pare-feu par application, DNS, pause de Windows Update, confidentialité).
+  - Boîte à outils : réglages en lot, applications, processus, luminosité, OCR et QR…
 
 NOUVEAUTÉS DE LA VERSION 2
   - Office : Microsoft 365 Personnel par défaut, sans clé ; autres éditions au choix.

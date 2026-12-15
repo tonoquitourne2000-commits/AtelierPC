@@ -7,7 +7,7 @@
 | Langage / interface | C# 14, .NET 10, WPF |
 | Livrable | `AtelierPC.exe` unique, autonome (self-contained, single-file, compressé), Windows x64 |
 | Droits | Manifeste `requireAdministrator` : une invite UAC au lancement |
-| Dépendances externes | Cœur sans NuGet. Interface : **LibreHardwareMonitorLib 0.9.6** (capteurs, MPL-2.0), **Vortice.Direct3D11 / D3DCompiler 3.8.3** (test de la carte graphique, MIT). Outils Windows intégrés (dism, sfc, diskpart, fsutil, powercfg, reg, bcdedit, manage-bde, net, sc, robocopy, defrag) et Windows PowerShell 5.1 pour les scripts. **smartctl 7.5** (GPL v2) livré à côté de l'exécutable dans `Outils\smartmontools\`, lancé comme un programme séparé |
+| Dépendances externes | Cœur sans NuGet. Interface : **LibreHardwareMonitorLib 0.9.6** (capteurs, MPL-2.0), **Vortice.Direct3D11 / D3DCompiler 3.8.3** (test de la carte graphique, MIT), **PDFsharp 6.2.2** (rapports PDF, MIT), **ZXing.Net 0.16.11** (QR codes de la boîte à outils, Apache-2.0), **System.Management** (luminosité des écrans). Outils Windows intégrés (dism, sfc, diskpart, fsutil, powercfg, reg, bcdedit, manage-bde, net, sc, robocopy, defrag) et Windows PowerShell 5.1 pour les scripts. **smartctl 7.5** (GPL v2) livré à côté de l'exécutable dans `Outils\smartmontools\`, lancé comme un programme séparé |
 | Compilation | GitHub Actions (`.github/workflows/build.yml`), runner Windows |
 
 ```
@@ -24,14 +24,15 @@ AtelierPC.sln
 │  ├─ Disks/                  SMART (analyse JSON de smartctl, évaluation), analyse de surface, actions disques et sauvetage
 │  ├─ Bench/                  tests processeur, mémoire, disque ; résultats par PC
 │  ├─ Diagnostics/            diagnostic complet, points de contrôle, note du PC, programmes au démarrage
-│  ├─ Reports/                rapports HTML autonomes (échappement, styles intégrés)
+│  ├─ Reports/                rapports HTML autonomes ; TestReport (rapport complet / par composant), SessionReport (synthèse d'intervention)
 │  └─ Scripts/*.ps1           scripts PowerShell embarqués dans l'exécutable
 ├─ src/AtelierPC/             interface WPF (MVVM)
 │  ├─ Themes/                 Dark.xaml, Light.xaml (couleurs), Controls.xaml (styles), Templates.xaml (cartes)
 │  ├─ Views/                  pages
 │  ├─ Dialogs/                confirmation, Office, technicien, clés BitLocker
 │  ├─ ViewModels/             MainViewModel (navigation, exécution), modèles de pages, cartes
-│  └─ Services/               services partagés, thème, capteurs (SensorService), test DirectX (GpuBenchmark)
+│  └─ Services/               services partagés, thème, capteurs (SensorService), test DirectX (GpuBenchmark),
+│                             tests de stabilité (StressRunner, VerifiedGpu), PDF (ReportPdf), contrôle des rapports (ReportSelfTest)
 ├─ tests/AtelierPC.Core.Tests/  tests de la logique (exécuteur intégré, sans NuGet)
 └─ package/                   fichiers copiés sur la clé (LISEZMOI, settings.json par défaut, Outils\ : smartctl, PawnIO)
 ```
@@ -193,3 +194,41 @@ complet. L'accès bas niveau au processeur passe par le pilote PawnIO, détecté
 `AppSettings.Version` (2). Au démarrage, un fichier 1.x est complété (`Migrate`) puis réenregistré : Microsoft 365 et les éditions
 2024 sans clé sont ajoutés en tête, `windows.targetVersion` = 26H2. `OfficeProduct.RequiresKey` (facultatif) : sans valeur, une
 édition dont l'identifiant finit par `Volume` demande une clé.
+
+
+## Version 3
+
+### Origine
+
+La 2.5.0 a été fournie sans ses sources. Elle a été extraite de l'exécutable (format « single-file » de .NET) et décompilée
+(ILSpy) ; les 165 fichiers identiques à la version 2 ont été repris depuis les sources commentées de la version 2, les ajouts de la
+2.5 ont été nettoyés et réintégrés, puis la version 3 a été construite par-dessus.
+
+### Catalogue de logiciels
+
+- `Config/SoftwareCatalog.cs` : entrées `{ Name, WingetId, Category, Description }`, liste intégrée et `config\catalogue.json`
+  (prioritaire, modifiable sans recompiler) ; fusion avec « Mes logiciels » (Paramètres), identifiants validés
+  (premier caractère alphanumérique : jamais une option de winget). **Ajouter un logiciel** : une ligne dans `catalogue.json`.
+- `ViewModels/CatalogueViewModel.cs` : sélection, résumé, file d'installation (un appel de l'action d'installation par logiciel,
+  `RunActionAsync(..., confirmed: true)` renvoie le résultat réel de chacun), profils (`profils-fh.json`), préparation personnalisée.
+
+### Tests du matériel
+
+- `ViewModels/TestsViewModel.cs` : une carte par composant, réglages communs, test combiné, suivi en direct (`MainViewModel.StressLive`).
+- `Services/StressRunner.cs` : moteur des tests de stabilité (charges vérifiées de `Bench/Stability.cs`, `VerifiedGpu`),
+  surveillance des températures (`ThermalGuard`), événements WHEA et Display 4101, trace `Stabilite_*.txt`.
+- `Bench/BenchActions.cs` : `BenchDrive` (lecteur choisi) pour le test du disque, avec contrôles de santé et de protection.
+
+### Rapports
+
+- `Reports/TestReport.cs` : un seul modèle (sections, lignes avec état, anomalies) construit à partir de `Etat\<PC>_tests.json`,
+  du dernier relevé SMART et de la fiche du poste ; rendu HTML (`HtmlReport`) et PDF (`Services/ReportPdf.cs`, PDFsharp).
+- Fichiers : `Rapports\<date>_<PC>\Rapport_<type>_<heure>.html|.pdf|.json`.
+- `AtelierPC.exe --controle-rapports <dossier>` génère des rapports d'essai sans interface ; la compilation l'exécute et vérifie
+  les 12 fichiers produits.
+
+### Réglages de confort
+
+- `Actions/ComfortTweaks.cs` : chaque réglage déclare ses valeurs de Registre (appliquée, défaut Windows) ; la valeur d'origine
+  est sauvegardée une seule fois dans `Etat\<PC>_personnalisation.json`, puis restaurée exactement (ou supprimée si elle n'existait pas).
+  L'Explorateur est prévenu (`Scripts/RefreshShell.ps1`) pour un effet immédiat.

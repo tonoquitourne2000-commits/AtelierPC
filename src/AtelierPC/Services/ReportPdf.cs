@@ -72,7 +72,7 @@ public static class ReportPdf
             {
                 w.Heading($"{s.Title} · {s.Verdict}");
                 if (s.Rows.Count == 0) w.Paragraph("Aucun résultat enregistré.");
-                else w.Table(s.Headers ?? ["Date", "Test", "Résultat", "Température max.", "État"], [2.2, 3, 6.2, 1.8, 2.2], s.Rows, pillLast: true);
+                else w.Table(s.Headers ?? ["Date", "Test", "Résultat", "Temp. max.", "État"], [2.2, 3, 6.2, 1.8, 2.2], s.Rows, pillLast: true);
                 if (!string.IsNullOrWhiteSpace(s.Note)) w.Paragraph(s.Note, Muted, 8.5);
             }
             if (r.Operations.Count > 0)
@@ -177,7 +177,8 @@ public static class ReportPdf
 
         public void Heading(string text)
         {
-            Need(40);
+            // Un titre n'est jamais laissé seul en bas de page : il part avec l'en-tête et la première ligne de son tableau.
+            Need(90);
             _y += 12;
             G.DrawString(text, _h2, new XSolidBrush(Ink), Left, _y + 10);
             _y += 16;

@@ -92,7 +92,9 @@ public sealed record TestReport
         if (scope is ReportScope.Complet or ReportScope.Stockage) sections.Add(Storage(i));
 
         var anomalies = sections.Where(s => s.Status is CheckStatus.Attention or CheckStatus.Probleme)
-            .Select(s => new CheckItem(s.Title, s.Verdict, s.Status, s.Note ?? string.Empty)).ToList();
+            .Select(s => new CheckItem(s.Title, s.Verdict, s.Status,
+                string.Join("\n", s.Rows.Where(r => r.Status is CheckStatus.Attention or CheckStatus.Probleme).Select(r => $"{r.Cells[1]} : {r.Cells[2]}"))))
+            .ToList();
         if (scope == ReportScope.Complet && i.System is { } sys)
         {
             if (sys.SystemDriveFreePercent is double free && free < 10)
@@ -234,7 +236,7 @@ public sealed record TestReport
         };
     }
 
-    private static readonly string[] Headers = ["Date", "Test", "Résultat", "Température max.", "État"];
+    private static readonly string[] Headers = ["Date", "Test", "Résultat", "Temp. max.", "État"];
 
     private static ReportSection Component(string title, List<ReportRow> rows, StabilityResult? stability, string note, bool none)
     {

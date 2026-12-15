@@ -2,8 +2,10 @@
 
 ## Liées à l'environnement de développement
 
-- **Version 2 : l'application compile et ses tests passent sous Windows, mais les nouvelles pages n'ont pas encore été
-  lancées sur un vrai poste.** Les capteurs (LibreHardwareMonitor), le test de la carte graphique (DirectX 11), la lecture SMART
+- **Version 3 : l'application compile, ses tests passent et les rapports HTML/PDF sont générés automatiquement sous Windows
+  (données d'essai), mais les nouvelles pages (catalogue, tests par composant, rapports, réglages de confort) n'ont pas encore
+  été utilisées sur un vrai poste.** La 2.5.0 reçue sans ses sources a été reconstruite à partir de l'exécutable puis fusionnée
+  avec les sources commentées de la version 2. Les capteurs (LibreHardwareMonitor), le test de la carte graphique (DirectX 11), la lecture SMART
   (smartctl) et les analyses de surface dépendent du matériel : à valider avec la liste de [TESTS.md](TESTS.md), section 3.
 - La compilation de l'exécutable a lieu sur GitHub (runner Windows) ; une erreur éventuelle apparaît dans l'onglet **Actions**.
 
@@ -50,6 +52,25 @@
 - **smartctl** est un logiciel libre sous licence GPL v2 livré sans modification dans `Outils\smartmontools\`, avec sa licence
   et l'offre de code source (`SOURCE_OFFER.txt`).
 
+## Version 3
+
+- **Catalogue** : les logiciels viennent du dépôt officiel WinGet (Microsoft), qui ne contient que les identifiants publiés par
+  les éditeurs ou la communauté ; un identifiant peut changer ou disparaître (message « aucun paquet trouvé » sur la ligne).
+  Les pastilles sont des initiales, pas les logos des marques. WinRAR et TeamViewer demandent une licence pour un usage
+  professionnel. « Détecter les logiciels installés » ne voit pas les logiciels installés hors WinGet.
+- **Tests de stabilité** : ils trouvent les erreurs qui se produisent pendant le test, dans la mémoire allouée au test
+  (sous Windows, la mémoire déjà utilisée par le système n'est pas testée : utiliser le Diagnostic de la mémoire Windows au
+  redémarrage pour toute la mémoire). Une absence d'erreur sur une courte durée n'est pas une garantie. Ils ne diagnostiquent pas
+  une alimentation. Ils ne démarrent pas sans température lisible (pilote PawnIO pour le processeur).
+- **Carte graphique** : l'utilisation et la mémoire vidéo dépendent des capteurs publiés par le pilote ; sur une carte intégrée
+  sans capteur propre, la température lue est celle du boîtier du processeur (même puce), et c'est indiqué pendant le test.
+- **Test du disque sur un autre lecteur** : il écrit un fichier temporaire de 1 Go ; il est refusé sur un disque en mauvais état,
+  protégé en écriture, hors ligne, ou (hors disque Windows) à surveiller. Ne pas l'utiliser sur un disque dont on doit récupérer les données.
+- **Rapports** : ils reprennent les derniers résultats enregistrés sur la clé pour ce PC (un test par type) et le dernier relevé
+  SMART ; un test jamais fait apparaît « Non testé ». Le PDF utilise la police Segoe UI de Windows (Arial en secours).
+- **Boîte à outils** : ses réglages Windows en lot (audit et profils) recoupent en partie les réglages de confort de la page
+  Personnalisation ; chacun garde sa propre sauvegarde. Préférer la page Personnalisation pour l'icône Ce PC, les extensions, etc.
+
 ## Langue des installateurs
 
 - Les logiciels sont installés en français quand c'est possible : AtelierPC demande l'installateur français à winget et utilise
@@ -71,6 +92,5 @@
 ## Non réalisé
 
 - Signature de code de l'exécutable.
-- Rapport d'intervention client (écarté lors de la conception) : le rapport HTML du diagnostic complet peut toutefois être remis au client.
 - Réparation de surface, déplacement de dossiers par jonctions et récupération de fichiers supprimés (SSD Sentinel) :
   volontairement non repris (écriture sur le disque du client).

@@ -1,9 +1,9 @@
 # Tests
 
-## 1. Tests automatiques de la logique — effectués
+## 1. Tests automatiques de la logique — effectués (170 tests en version 3)
 
 Commande : `dotnet run --project tests/AtelierPC.Core.Tests -c Release`
-Résultat du 10/12/2026 (version 2) : **149 réussis, 0 échec** sous Linux et sous Windows (GitHub Actions). Ils sont relancés à chaque compilation.
+Résultat du 14/12/2026 (version 3) : **170 réussis, 0 échec** sous Linux ; relancés sous Windows à chaque compilation (GitHub Actions).
 
 | Domaine | Tests | Ce qui est vérifié |
 |---|---:|---|
@@ -31,6 +31,10 @@ Résultat du 10/12/2026 (version 2) : **149 réussis, 0 échec** sous Linux et s
 | **V2 – Programmes au démarrage, optimisation, Office** | 9 | Emplacements inconnus refusés ; arguments exacts ; optimisation refusée en mode labo et sur disque dur usé ; Microsoft 365 installé **sans clé** ; édition en volume toujours avec clé ; migration d'un `settings.json` 1.x ; catalogue complet |
 | Français | 3 | Installateurs demandés en français et repli si aucun ; Firefox français par défaut et migration des anciens réglages ; noms des capteurs traduits |
 | Ressources de l'interface (V2) | 2 | Toute ressource utilisée dans un XAML existe ; tous les XAML sont des XML valides |
+| **V3 – Réglages de confort** | 5 | Icône Ce PC appliquée et état lu ; **valeur d'origine du client restaurée** (et non celle de Windows), sauvegarde non écrasée par une seconde application ; valeur absente à l'origine supprimée au retour ; « Tout restaurer » ; chaque réglage a un retour et un état |
+| **V3 – Catalogue** | 5 | Catalogue intégré valide avec les logiciels demandés (Firefox, Chrome, VLC, 7-Zip, WinRAR, Steam, Discord, OBS, VS Code, LibreOffice…), Thunderbird en français ; fusion avec « Mes logiciels » sans doublon ; **identifiant commençant par « - » refusé** ; fichier abîmé → catalogue intégré ; `catalogue.json` livré identique au catalogue intégré |
+| **V3 – Rapports** | 6 | Aucun test → « Non testé » partout (rien d'inventé) ; le débit mémoire n'est pas présenté comme une recherche d'erreurs ; erreurs mémoire → problème et anomalie ; SMART « Prudence » repris ; HTML échappé ; **en-tête issu des Paramètres, plus aucune coordonnée en dur** |
+| **V3 – Stabilité et disque** | 5 | Quantité de mémoire (réserve de 2 Gio et 10 % pour Windows, valeurs invalides refusées) ; capteurs « distance à TjMax » écartés et charge réduite près du seuil ; cartes intégrées Intel/AMD ; lecteur de test validé ; suivi SMART (réallocations, incorrigibles, chronologie incohérente) |
 
 ## 2. Vérifications statiques — effectuées
 
@@ -44,6 +48,8 @@ Résultat du 10/12/2026 (version 2) : **149 réussis, 0 échec** sous Linux et s
 | Syntaxe des 15 scripts sous Windows PowerShell 5.1 + PSScriptAnalyzer (erreurs) | OK (GitHub, à chaque compilation) |
 | Version 2 : compilation de l'exécutable avec LibreHardwareMonitor et Vortice (DirectX) | OK ; AtelierPC.exe de 62,4 Mo ; `smartctl.exe` présent dans le zip (vérifié par la compilation) |
 | Version 2 : liaisons XAML des nouvelles pages vers les modèles de vue | OK (0 propriété inconnue) |
+| Version 3 : compilation de l'exécutable avec PDFsharp, ZXing.Net et System.Management | Voir l'onglet Actions |
+| Version 3 : **génération réelle des rapports HTML et PDF** (complet, 4 composants, synthèse d'intervention) par l'exécutable compilé, sous Windows, avec des données d'essai | Contrôlée à chaque compilation : 12 fichiers, PDF valides et paginés |
 
 ## 3. Tests à dérouler sur une machine virtuelle Windows — à faire
 
@@ -116,3 +122,16 @@ Cochez et notez toute anomalie (le journal du jour est dans `Journaux\`).
 - [ ] Sauvetage : copie d'un dossier vers un autre disque ; refus vers le même lecteur ; journal Robocopy dans Rapports.
 - [ ] Maintenance : programmes au démarrage (désactiver / réactiver, vérifier dans le Gestionnaire des tâches), démarrage rapide,
       hibernation, optimisation du lecteur système (refusée en mode labo).
+
+### Version 3 (à dérouler sur un vrai PC Windows 10 et Windows 11)
+
+- Préparation : cocher 3 logiciels du catalogue (dont un déjà installé), vérifier le résumé, « Installer la sélection » :
+  un état par logiciel, « déjà installé » reconnu, puis « Réessayer les échecs » après une coupure réseau volontaire.
+- Profils : enregistrer, charger, définir par défaut, exporter / importer ; relancer AtelierPC (profil par défaut coché).
+- Préparation personnalisée : réordonner, lancer avec « Icône Ce PC » + « Rapport complet ».
+- Personnalisation : « Ce PC » (l'icône apparaît sans redémarrer), « Revenir à l'origine », puis « Tout restaurer » ;
+  vérifier que les réglages du client modifiés avant AtelierPC reviennent à sa valeur, pas à celle de Windows.
+- Tests : performance et stabilité de chaque composant, test combiné 1 min, bouton « Arrêter » ; RAM « 25 % » puis « Maximum » ;
+  carte graphique intégrée et dédiée ; seuil abaissé à 60 °C pour vérifier l'arrêt thermique ; disque sur une clé USB.
+- Rapports : complet et par composant, ouverture HTML et PDF, impression ; liste des rapports, suppression.
+- Paramètres : modifier l'en-tête de l'atelier puis régénérer un rapport.

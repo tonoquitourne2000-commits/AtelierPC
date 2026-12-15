@@ -56,7 +56,7 @@
                 <RadioButton Style="{StaticResource Nav.Item}" GroupName="nav"
                                  IsChecked="{Binding CurrentPageKey, Converter={StaticResource Equals}, ConverterParameter=journaux, Mode=TwoWay}">
                         <StackPanel Orientation="Horizontal">
-                            <c:IconView Data="{StaticResource Icon.File}" Margin="0,0,12,0" />
+                            <c:IconView Data="{StaticResource Icon.Log}" Margin="0,0,12,0" />
                             <TextBlock Text="Journaux" />
                         </StackPanel>
                     </RadioButton>

@@ -232,7 +232,7 @@ public partial class WorkshopView : UserControl, IComponentConnector
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "AtelierPC");
+            AtelierPC.Dialogs.DialogService.Inform("Atelier réseau", ex.Message, AtelierPC.Dialogs.DialogKind.Warning);
         }
     }
 }
