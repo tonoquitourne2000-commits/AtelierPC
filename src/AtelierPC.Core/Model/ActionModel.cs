@@ -89,8 +89,14 @@ public sealed class ActionDefinition
 
     public bool NeedsInternet { get; init; }
 
-    /// <summary>L'utilisateur peut demander l'arrêt (uniquement quand c'est sans danger).</summary>
+    /// <summary>Arrêt immédiat possible à tout moment (sans danger, ex. mesure ou lecture).</summary>
     public bool Cancellable { get; init; }
+
+    /// <summary>
+    /// Aucun arrêt possible, même entre deux étapes (ex. mode labo : un état à moitié appliqué serait pire).
+    /// Les autres actions s'arrêtent après la commande en cours, ou de force sur demande confirmée.
+    /// </summary>
+    public bool Uninterruptible { get; init; }
 
     public string? EstimatedDuration { get; init; }
 

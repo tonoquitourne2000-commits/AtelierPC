@@ -97,6 +97,12 @@ public sealed class ActionContext
     public required string MachineName { get; init; }
     public IProgress<ProgressInfo>? Progress { get; init; }
     public CancellationToken Token { get; init; }
+
+    /// <summary>
+    /// Arrêt « après l'étape en cours » : vérifié avant chaque nouvelle commande ou script,
+    /// sans interrompre celui qui tourne (contrairement à <see cref="Token"/>, qui le ferme).
+    /// </summary>
+    public CancellationToken StopToken { get; init; }
     public bool Simulation { get; init; }
     public ActionInputs Inputs { get; init; } = new();
     public ISystemTools Tools { get; init; } = new SystemTools();
@@ -137,6 +143,7 @@ public sealed class ActionContext
     public async Task<ProcessOutcome> Exec(ProcessSpec spec, bool trackPercent = false)
     {
         Token.ThrowIfCancellationRequested();
+        StopToken.ThrowIfCancellationRequested();
         if (Simulation && !spec.ReadOnly)
         {
             MarkSimulated();
@@ -189,6 +196,7 @@ public sealed class ActionContext
         };
 
         Token.ThrowIfCancellationRequested();
+        StopToken.ThrowIfCancellationRequested();
         if (Simulation && !readOnly)
         {
             MarkSimulated();

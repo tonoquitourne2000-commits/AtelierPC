@@ -206,8 +206,12 @@
                     Visibility="{Binding IsBusy, Converter={StaticResource Visible}}">
                 <StackPanel>
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="Arrêter après l'étape en cours" MinHeight="32" Padding="12,0"
-                                Command="{Binding CancelCommand}" Visibility="{Binding CanCancel, Converter={StaticResource Visible}}" Margin="12,0,0,0" />
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Btn.Secondary}" Content="{Binding CancelLabel}" MinHeight="32" Padding="12,0"
+                                Command="{Binding CancelCommand}" Visibility="{Binding CanCancel, Converter={StaticResource Visible}}" Margin="12,0,0,0"
+                                ToolTip="Annuler : l'opération s'arrête après la commande en cours. Un second clic propose l'arrêt forcé." />
+                        <TextBlock DockPanel.Dock="Right" Text="Ne peut pas être interrompu sans risque : patientez." FontSize="12.5"
+                                   Foreground="{DynamicResource Highlight.Text}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                   Visibility="{Binding CannotCancel, Converter={StaticResource Visible}}" />
                         <TextBlock DockPanel.Dock="Right" Text="{Binding TaskElapsed, StringFormat='Écoulé {0}'}" Foreground="{DynamicResource Highlight.Text}"
                                    VerticalAlignment="Center" Margin="12,0,0,0" />
                         <TextBlock Text="{Binding TaskTitle}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}"

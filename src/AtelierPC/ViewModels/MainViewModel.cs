@@ -81,7 +81,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         _currentPage = Home;
 
-        CancelCommand = new RelayCommand(() => { _cts?.Cancel(); CanCancel = false; TaskStep = "Arrêt demandé : fin de l'étape en cours…"; }, () => IsBusy && CanCancel);
+        CancelCommand = new RelayCommand(Cancel, () => IsBusy && CanCancel);
         CloseResultCommand = new RelayCommand(() => ResultVisible = false);
         OpenResultPathCommand = new RelayCommand(() => OpenInExplorer(ResultPath), () => !string.IsNullOrEmpty(ResultPath));
         ToggleLogPanelCommand = new RelayCommand(() => ShowLogPanel = !ShowLogPanel);
@@ -253,7 +253,12 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsBusy
     {
         get => _isBusy;
-        private set { if (Set(ref _isBusy, value)) CommandManager.InvalidateRequerySuggested(); }
+        private set
+        {
+            if (!Set(ref _isBusy, value)) return;
+            OnPropertyChanged(nameof(CannotCancel));
+            CommandManager.InvalidateRequerySuggested();
+        }
     }
 
     public string TaskTitle { get => _taskTitle; private set => Set(ref _taskTitle, value); }
@@ -261,7 +266,73 @@ public sealed partial class MainViewModel : ObservableObject
     public double TaskPercent { get => _taskPercent; private set => Set(ref _taskPercent, value); }
     public bool TaskIndeterminate { get => _taskIndeterminate; private set => Set(ref _taskIndeterminate, value); }
     public string TaskElapsed { get => _taskElapsed; private set => Set(ref _taskElapsed, value); }
-    public bool CanCancel { get => _canCancel; private set => Set(ref _canCancel, value); }
+    public bool CanCancel { get => _canCancel; private set { if (Set(ref _canCancel, value)) OnPropertyChanged(nameof(CannotCancel)); } }
+
+    // --- Arrêt d'une tâche en cours ----------------------------------------------------------------
+
+    /// <summary>Comment la tâche en cours peut être arrêtée.</summary>
+    private enum CancelMode
+    {
+        /// <summary>Aucun arrêt possible sans risque (mode labo, état des disques).</summary>
+        Aucun,
+        /// <summary>Arrêt immédiat sans danger (mesures, lectures, tests).</summary>
+        Immediat,
+        /// <summary>Arrêt après la commande en cours ; ensuite, arrêt forcé possible.</summary>
+        ApresEtape,
+        /// <summary>Arrêt « après l'étape » déjà demandé : le bouton propose l'arrêt forcé.</summary>
+        Force,
+    }
+
+    private CancelMode _cancelMode;
+    private CancellationTokenSource? _stopCts;
+    private string _cancelLabel = "Arrêter";
+
+    /// <summary>Texte du bouton d'arrêt (bandeau de tâche et carte en cours).</summary>
+    public string CancelLabel { get => _cancelLabel; private set => Set(ref _cancelLabel, value); }
+
+    /// <summary>Vrai pendant une tâche qui ne peut pas être interrompue : un message l'explique.</summary>
+    public bool CannotCancel => IsBusy && !_canCancel && _cancelMode == CancelMode.Aucun;
+
+    private void SetCancel(CancelMode mode)
+    {
+        _cancelMode = mode;
+        CancelLabel = mode switch
+        {
+            CancelMode.ApresEtape => "Annuler",
+            CancelMode.Force => "Forcer l'arrêt",
+            _ => "Arrêter",
+        };
+        CanCancel = mode != CancelMode.Aucun;
+        OnPropertyChanged(nameof(CannotCancel));
+    }
+
+    private void Cancel()
+    {
+        switch (_cancelMode)
+        {
+            case CancelMode.Immediat:
+                _cts?.Cancel();
+                CanCancel = false;
+                TaskStep = "Arrêt demandé…";
+                break;
+            case CancelMode.ApresEtape:
+                _stopCts?.Cancel();
+                SetCancel(CancelMode.Force);
+                TaskStep = "Annulation demandée : la commande en cours se termine, puis l'opération s'arrête. « Forcer l'arrêt » si elle reste bloquée.";
+                Services.Logger.Write(LogLevel.Warn, TaskTitle, "Annulation demandée par le technicien (après la commande en cours).");
+                break;
+            case CancelMode.Force:
+                if (!DialogService.Confirm("Forcer l'arrêt",
+                        $"Fermer immédiatement la commande en cours de « {TaskTitle} » ?\n\nUne installation, une mise à jour ou une réparation interrompue peut laisser le logiciel ou Windows dans un état incomplet. À utiliser seulement si l'opération est bloquée.",
+                        "Forcer l'arrêt", DialogKind.Danger))
+                    return;
+                _cts?.Cancel();
+                CanCancel = false;
+                TaskStep = "Arrêt forcé…";
+                Services.Logger.Write(LogLevel.Warn, TaskTitle, "Arrêt forcé demandé par le technicien.");
+                break;
+        }
+    }
 
     // --- Bandeau de résultat ---------------------------------------------------------------------
 
@@ -437,11 +508,12 @@ public sealed partial class MainViewModel : ObservableObject
         TaskStep = "Démarrage…";
         TaskPercent = 0;
         TaskIndeterminate = true;
-        CanCancel = !undo && def.Cancellable;
+        SetCancel(def.Uninterruptible ? CancelMode.Aucun : def.Cancellable && !undo ? CancelMode.Immediat : CancelMode.ApresEtape);
         TaskElapsed = "00:00";
         _stopwatch.Restart();
         _elapsedTimer.Start();
         _cts = new CancellationTokenSource();
+        _stopCts = new CancellationTokenSource();
 
         var progress = new Progress<ProgressInfo>(p =>
         {
@@ -452,7 +524,7 @@ public sealed partial class MainViewModel : ObservableObject
         ActionResult result;
         try
         {
-            result = await Services.Runner.RunAsync(def, undo, inputs, progress, _cts.Token);
+            result = await Services.Runner.RunAsync(def, undo, inputs, progress, _cts.Token, _stopCts.Token);
         }
         finally
         {
@@ -460,9 +532,11 @@ public sealed partial class MainViewModel : ObservableObject
             _stopwatch.Stop();
             _cts.Dispose();
             _cts = null;
+            _stopCts.Dispose();
+            _stopCts = null;
             card.IsRunning = false;
             IsBusy = false;
-            CanCancel = false;
+            SetCancel(CancelMode.Aucun);
         }
 
         // 5. Résultat

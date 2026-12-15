@@ -25,6 +25,11 @@ public partial class App : Application
             Shutdown(ReportSelfTest.Run(e.Args[1]));
             return;
         }
+        if (e.Args.Length == 2 && e.Args[0] == "--controle-theme")
+        {
+            Shutdown(ThemeSelfTest.Run(e.Args[1]));
+            return;
+        }
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += (_, args) => LogCrash(args.ExceptionObject as Exception);

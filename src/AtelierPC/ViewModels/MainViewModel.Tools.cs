@@ -56,7 +56,7 @@ public sealed partial class MainViewModel
         TaskStep = "Vérification des capteurs de température…";
         TaskPercent = 0;
         TaskIndeterminate = true;
-        CanCancel = true;
+        SetCancel(CancelMode.Immediat);
         IsBusy = true;
         IsStressRunning = true;
         StressLive = null;
@@ -96,7 +96,7 @@ public sealed partial class MainViewModel
             _stopwatch.Stop();
             _cts?.Dispose();
             _cts = null;
-            CanCancel = false;
+            SetCancel(CancelMode.Aucun);
             IsBusy = false;
             IsStressRunning = false;
         }
@@ -165,7 +165,7 @@ public sealed partial class MainViewModel
         TaskStep = "En cours…";
         TaskPercent = 0;
         TaskIndeterminate = true;
-        CanCancel = cancellable;
+        SetCancel(cancellable ? CancelMode.Immediat : CancelMode.Aucun);
         IsBusy = true;
         ResultVisible = false;
         _stopwatch.Restart();
@@ -190,7 +190,7 @@ public sealed partial class MainViewModel
             _stopwatch.Stop();
             _cts?.Dispose();
             _cts = null;
-            CanCancel = false;
+            SetCancel(CancelMode.Aucun);
             IsBusy = false;
         }
         Services.Logger.Write(LogLevel.End, title, LogEntry.EndMessage(result));

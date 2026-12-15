@@ -16,6 +16,7 @@ public static class RecoveryActions
         yield return new ActionDefinition
         {
             Id = ActionIds.LabModeOn,
+            Uninterruptible = true,
             Title = "Activer le mode labo",
             Description = "Désactive le montage automatique, laisse les nouveaux disques hors ligne (SAN OfflineAll), désactive le TRIM, la veille et l'arrêt des disques sur secteur.",
             Page = AppPage.Recuperation,
@@ -27,6 +28,7 @@ public static class RecoveryActions
         yield return new ActionDefinition
         {
             Id = ActionIds.LabModeOff,
+            Uninterruptible = true,
             Title = "Revenir à l'état d'origine",
             Description = "Restaure exactement les réglages sauvegardés avant le mode labo.",
             Page = AppPage.Recuperation,
@@ -38,6 +40,7 @@ public static class RecoveryActions
         yield return new ActionDefinition
         {
             Id = ActionIds.DiskReadOnlyOnline,
+            Uninterruptible = true,
             Title = "Mettre en ligne en lecture seule",
             Description = "Passe le disque en lecture seule puis le met en ligne, pour lire ses fichiers sans risque d'écriture par Windows.",
             Page = AppPage.Recuperation,
@@ -48,6 +51,7 @@ public static class RecoveryActions
         yield return new ActionDefinition
         {
             Id = ActionIds.DiskOffline,
+            Uninterruptible = true,
             Title = "Mettre hors ligne",
             Description = "Met le disque hors ligne : Windows ne peut plus y accéder.",
             Page = AppPage.Recuperation,
@@ -58,6 +62,7 @@ public static class RecoveryActions
         yield return new ActionDefinition
         {
             Id = ActionIds.DiskClearReadOnly,
+            Uninterruptible = true,
             Title = "Autoriser l'écriture",
             Description = "Retire l'attribut lecture seule du disque.",
             Page = AppPage.Recuperation,

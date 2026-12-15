@@ -38,7 +38,7 @@ public sealed class ActionRunner
     public bool IsBusy => Volatile.Read(ref _busy) == 1;
 
     /// <summary>Lance une action (ou son annulation). Une seule à la fois.</summary>
-    public async Task<ActionResult> RunAsync(ActionDefinition action, bool undo, ActionInputs? inputs, IProgress<ProgressInfo>? progress, CancellationToken token)
+    public async Task<ActionResult> RunAsync(ActionDefinition action, bool undo, ActionInputs? inputs, IProgress<ProgressInfo>? progress, CancellationToken token, CancellationToken stopToken = default)
     {
         var body = undo ? action.Undo : action.Run;
         if (body is null) return ActionResult.Failed("Cette action ne peut pas être annulée.");
@@ -61,6 +61,7 @@ public sealed class ActionRunner
                 MachineName = MachineName,
                 Progress = progress,
                 Token = token,
+                StopToken = action.Uninterruptible ? CancellationToken.None : stopToken,
                 Simulation = simulation,
                 Inputs = inputs ?? new ActionInputs(),
                 Tools = _tools,

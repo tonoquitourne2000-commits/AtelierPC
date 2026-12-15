@@ -81,6 +81,19 @@ jobs:
           [Convert]::ToBase64String([IO.File]::ReadAllBytes("$out/Rapport_complet_103000.pdf"))
           '----- PDF base64 fin -----'
 
+      - name: Contrôle visuel des thèmes (sombre et clair)
+        shell: pwsh
+        run: |
+          $out = Join-Path $PWD 'publish/theme'
+          $p = Start-Process -FilePath publish/exe/AtelierPC.exe -ArgumentList '--controle-theme', "`"$out`"" -Wait -PassThru
+          if (Test-Path "$out/ERREUR.txt") { Get-Content "$out/ERREUR.txt"; throw 'Rendu des thèmes en échec' }
+          if ($p.ExitCode -ne 0) { throw "Code de sortie $($p.ExitCode)" }
+          foreach ($t in 'Sombre', 'Clair') {
+            "----- PNG $t debut -----"
+            [Convert]::ToBase64String([IO.File]::ReadAllBytes("$out/theme_$t.png"))
+            "----- PNG $t fin -----"
+          }
+
       - name: Préparer le dossier de la clé USB
         shell: pwsh
         run: |

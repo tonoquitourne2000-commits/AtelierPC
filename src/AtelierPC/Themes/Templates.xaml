@@ -43,8 +43,10 @@
                                 Visibility="{Binding HasUndo, Converter={StaticResource Visible}}" />
                         <Button Style="{DynamicResource Btn.Ghost}" Content="Rapport…" Command="{Binding ReportCommand}" ToolTip="Voir cette opération dans les rapports"
                                 Visibility="{Binding HasLastResult, Converter={StaticResource Visible}}" />
-                        <TextBlock Text="En cours…" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="4,0,0,0"
+                        <TextBlock Text="En cours…" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="4,0,8,0"
                                    Visibility="{Binding IsRunning, Converter={StaticResource Visible}}" />
+                        <Button Style="{DynamicResource Btn.Ghost}" Content="{Binding Main.CancelLabel}" Command="{Binding Main.CancelCommand}"
+                                Visibility="{Binding ShowCancel, Converter={StaticResource Visible}}" ToolTip="Arrêter cette opération" />
                     </WrapPanel>
                     <TextBlock x:Name="Result" Text="{Binding LastResult}" Style="{DynamicResource Text.Muted}" Margin="0,10,0,0"
                                Visibility="{Binding HasLastResult, Converter={StaticResource Visible}}" />

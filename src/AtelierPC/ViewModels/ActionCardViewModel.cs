@@ -82,8 +82,14 @@ public sealed class ActionCardViewModel : ObservableObject
     public bool IsRunning
     {
         get => _isRunning;
-        set => Set(ref _isRunning, value);
+        set { if (Set(ref _isRunning, value)) OnPropertyChanged(nameof(ShowCancel)); }
     }
+
+    /// <summary>Modèle principal (bouton d'arrêt de la tâche en cours).</summary>
+    public MainViewModel Main => _main;
+
+    /// <summary>Bouton « Annuler / Forcer l'arrêt » affiché sur la carte en cours, si l'action peut être arrêtée.</summary>
+    public bool ShowCancel => _isRunning && !Definition.Uninterruptible;
 
     public ICommand RunCommand { get; }
     public ICommand UndoCommand { get; }

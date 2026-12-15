@@ -303,3 +303,49 @@ public static class V3BenchTests
         Assert.True(suspicious, "Chronologie inversée non signalée.");
     }
 }
+
+public static class CancellationTests
+{
+    private static ActionDefinition TwoCommands(bool uninterruptible, CancellationTokenSource stopAfterFirst) => new()
+    {
+        Id = "essai-arret",
+        Title = "Essai d'arrêt",
+        Description = "Deux commandes",
+        Page = AppPage.Maintenance,
+        Risk = RiskLevel.ModifieLeSysteme,
+        Uninterruptible = uninterruptible,
+        Run = async ctx =>
+        {
+            await ctx.Exec(new ProcessSpec("cmd1.exe", []));
+            stopAfterFirst.Cancel(); // le technicien clique « Annuler » pendant la première commande
+            await ctx.Exec(new ProcessSpec("cmd2.exe", []));
+            return ActionResult.Ok("Terminé");
+        },
+    };
+
+    public static async Task StopAfterStep_FinishesCurrentCommand_ThenStops()
+    {
+        using var env = new TestEnv();
+        using var stop = new CancellationTokenSource();
+        var r = await env.Runner().RunAsync(TwoCommands(false, stop), false, null, null, CancellationToken.None, stop.Token);
+        Assert.Equal(ActionStatus.Annule, r.Status, r.Message);
+        Assert.Equal(1, env.Processes.CallsTo("cmd1.exe").Count());
+        Assert.Equal(0, env.Processes.CallsTo("cmd2.exe").Count());
+    }
+
+    public static async Task Uninterruptible_IgnoresStopRequest()
+    {
+        using var env = new TestEnv();
+        using var stop = new CancellationTokenSource();
+        var r = await env.Runner().RunAsync(TwoCommands(true, stop), false, null, null, CancellationToken.None, stop.Token);
+        Assert.Equal(ActionStatus.Reussi, r.Status, r.Message);
+        Assert.Equal(1, env.Processes.CallsTo("cmd2.exe").Count());
+    }
+
+    public static void LabMode_IsUninterruptible()
+    {
+        var all = ActionCatalog.CreateAll();
+        foreach (var id in new[] { ActionIds.LabModeOn, ActionIds.LabModeOff, ActionIds.DiskOffline, ActionIds.DiskReadOnlyOnline, ActionIds.DiskClearReadOnly })
+            Assert.True(all.Single(a => a.Id == id).Uninterruptible, id);
+    }
+}
